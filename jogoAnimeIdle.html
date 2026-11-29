@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Nicolas de Almeida Sousa">
+    <title>NickJogos - Anime Idle</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@600;800;900&display=swap">
+    <link rel="stylesheet" href="Css/header.css">
+    <link rel="stylesheet" href="Css/footer.css">
+    <link rel="stylesheet" href="Css/StylesAnimeIdle/style.css">
+    <script type="module" src="Js/JsAnimeIdle/jogo.js"></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav class="navbar">
+                <a href="index.html" class="logo">
+                    <i class="fas fa-gamepad"></i>
+                    NickJogos
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Faixa com os rostos dos personagens -->
+    <div class="carrossel-wrapper">
+        <div class="carrossel" id="carrossel"></div>
+    </div>
+
+    <main class="container">
+        <div class="topo">
+            <h1 class="titulo">Anime <span>Idle</span></h1>
+            <p class="subtitulo">Adivinhe o personagem de anime!</p>
+            <p class="contador" id="contador"></p>
+        </div>
+
+        <div class="busca">
+            <svg class="icone-busca" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5"></circle>
+                <line x1="15.5" y1="15.5" x2="21" y2="21"></line>
+            </svg>
+            <input type="text" id="campoBusca" placeholder="Digite o nome de um personagem..." autocomplete="off" aria-label="Nome do personagem">
+            <ul class="sugestoes" id="sugestoes"></ul>
+        </div>
+
+        <p class="tentativas" id="tentativas"></p>
+
+        <div class="vitoria escondido" id="vitoria">
+            <div class="vitoria-raios"></div>
+            <h2 class="vitoria-titulo">Acertou!</h2>
+            <img id="vitoriaImagem" alt="">
+            <p id="vitoriaTexto"></p>
+            <button id="botaoNovoJogo">Jogar de novo</button>
+        </div>
+
+        <div class="tabela-wrapper">
+            <div class="tabela vazia" id="tabela">
+                <div class="linha cabecalho" id="cabecalho"></div>
+                <div id="palpites"></div>
+            </div>
+        </div>
+
+        <div class="legenda">
+            <span><i class="quadrado correto"></i> Igual</span>
+            <span><i class="quadrado parcial"></i> Parecido</span>
+            <span><i class="quadrado errado"></i> Diferente</span>
+            <span><i class="quadrado seta-legenda">↑</i> O certo é maior</span>
+            <span><i class="quadrado seta-legenda">↓</i> O certo é menor</span>
+        </div>
+    </main>
+
+    <footer class="game-footer">
+        <div class="footer-content">
+            <p>© 2026 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
+            <p>Projeto acadêmico sem fins lucrativos</p>
+        </div>
+    </footer>
+</body>
+</html>
