@@ -51,6 +51,10 @@ function abrirJogoAdventurePenguin(){
     window.location.href = "jogoAdventurePenguin.html";
 }
 
+function abrirJogoAnimeIdle(){
+    window.location.href = "jogoAnimeIdle.html";
+}
+
 // Estado atual dos filtros (categoria + busca)
 let categoriaAtual = 'Todos';
 let termoBusca = '';
