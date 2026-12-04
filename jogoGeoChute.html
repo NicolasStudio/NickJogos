@@ -93,10 +93,13 @@
       <div class="hud-item"><small>Rodada</small><b id="hud-round">1/5</b></div>
       <div class="hud-item" id="hud-score-box"><small>Pontos</small><b id="hud-score">0</b></div>
       <div class="hud-item hidden" id="hud-teams-box"><small>Placar</small><b><span class="t-blue" id="hud-blue">0</span> <i class="hud-x">×</i> <span class="t-red" id="hud-red">0</span></b></div>
-      <div class="hud-item hidden" id="hud-timer-box"><small>Tempo</small><b id="hud-timer">0:00</b></div>
     </div>
 
+    <div class="hud-timer hidden" id="hud-timer-box"><small>Tempo</small><b id="hud-timer">0:00</b></div>
+
     <div class="top-actions">
+      <button id="btn-sound" class="btn btn-ghost" title="Ligar/desligar sons"><span><i class="fas fa-volume-high"></i></span></button>
+      <button id="btn-full" class="btn btn-ghost" title="Tela cheia"><span><i class="fas fa-expand"></i></span><em>Tela cheia</em></button>
       <button id="btn-reload" class="btn btn-ghost" title="Voltar ao ponto inicial"><span><i class="fas fa-crosshairs"></i></span><em>Recentralizar</em></button>
       <button id="btn-quit" class="btn btn-ghost btn-quit" title="Sair da partida"><span><i class="fas fa-xmark"></i></span><em>Sair</em></button>
     </div>
@@ -279,6 +282,7 @@
   <script src="Js/JsGeoChute/modos/america-do-sul.js"></script>
   <script src="Js/JsGeoChute/modos/brasil.js"></script>
   <script src="Js/JsGeoChute/game.js"></script>
+  <script src="Js/JsGeoChute/sons.js"></script>
   <!-- Multijogador (Firebase). Configure em firebase-config.js -->
   <script src="Js/JsGeoChute/firebase-config.js"></script>
   <script src="Js/JsGeoChute/multiplayer.js"></script>

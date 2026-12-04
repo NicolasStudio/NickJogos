@@ -20,6 +20,7 @@
   const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
   const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // sem O/0, I/1
   const LOAD_MS = 3000; // folga para todos carregarem o Street View antes do tempo começar
+  const RUSH_MS = 20000; // tempo que sobra para o adversário quando um time inteiro já chutou
   const TEAMS = ["A", "B"];
 
   const MP = (W.mp = { active: false, click, leave, key });
@@ -35,7 +36,7 @@
   let roomRef = null, code = null, room = null;
   let view = { key: null };          // o que está na tela (evita redesenhar à toa)
   let timerId = null, hostTimer = null;
-  let myGuess = null, locked = false, finishing = null, seating = false;
+  let myGuess = null, locked = false, finishing = null, seating = false, rushAvisado = null, ultimoSeg = null;
   let teamLayer = null, myMarker = null, resultMap = null, finalMap = null;
 
   const now = () => Date.now() + offset;
@@ -328,8 +329,10 @@
     $("btn-guess").disabled = true;
     $("btn-guess").textContent = "Clique no mapa para chutar";
     clearInterval(timerId);
+    ultimoSeg = null;
     timerId = setInterval(tick, 250);
     tick();
+    if (g.round === 1) W.som?.apito();
   }
 
   function tick() {
@@ -340,7 +343,12 @@
     const el = $("hud-timer");
     el.textContent = W.fmtTime(Math.min(left, st.time));
     el.classList.toggle("warn", left <= 10);
-    if (left <= 0 && !locked) { locked = true; setGuessButton(g); }
+    // som: um bipe por segundo nos 10 finais e a buzina no zero
+    if (left !== ultimoSeg) {
+      if (ultimoSeg !== null && left > 0 && left <= 10) W.som?.tique(left);
+      ultimoSeg = left;
+    }
+    if (left <= 0 && !locked) { locked = true; W.som?.fim(); setGuessButton(g); }
   }
 
   function renderScores(g) {
@@ -361,6 +369,12 @@
           .bindTooltip(esc(g.roster[id].name) + (gs[id].done ? " ✔" : " (pensando…)"))
           .addTo(teamLayer);
       });
+    }
+    // Avisa (uma vez por rodada) quando um time inteiro já chutou
+    if (g.rush && rushAvisado !== g.round) {
+      rushAvisado = g.round;
+      if (myTeam && g.rush !== myTeam) toast("⏱️ O time adversário já chutou! Vocês têm até 20 segundos.");
+      else if (myTeam) toast("Seu time chutou! O adversário agora tem até 20 segundos.");
     }
     setGuessButton(g);
   }
@@ -407,7 +421,21 @@
     const online = Object.keys(g.roster).filter((id) => players()[id]);
     const allDone = online.length > 0 && online.every((id) => gs[id] && gs[id].done);
     if (allDone || now() >= g.endsAt + 500) return finishRound(g, gs);
+    if (!g.rush) apressar(g, gs, online);
     hostTimer = setInterval(() => { if (room && room.game && now() >= room.game.endsAt + 500) hostCheck(); }, 500);
+  }
+
+  // Quando todo um time já chutou, o tempo do adversário cai para 20s
+  // (se já faltar menos que isso, não mexe)
+  function apressar(g, gs, online) {
+    const team = TEAMS.find((t) => {
+      const membros = online.filter((id) => g.roster[id].team === t);
+      return membros.length && membros.every((id) => gs[id] && gs[id].done);
+    });
+    if (!team) return;
+    const novoFim = now() + RUSH_MS;
+    if (novoFim < g.endsAt) roomRef.child("game").update({ endsAt: novoFim, rush: team });
+    else roomRef.child("game").update({ rush: team });
   }
 
   function finishRound(g, gs) {
@@ -433,7 +461,7 @@
     const g = room.game;
     if (g.phase !== "result") return;
     if (g.round >= g.total) return roomRef.child("game").update({ phase: "final" });
-    roomRef.child("game").update({ phase: "playing", round: g.round + 1, endsAt: now() + LOAD_MS + room.settings.time * 1000 });
+    roomRef.child("game").update({ phase: "playing", round: g.round + 1, endsAt: now() + LOAD_MS + room.settings.time * 1000, rush: null });
   }
 
   function backToLobby() {
