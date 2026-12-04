@@ -11,6 +11,7 @@
   icone: "🌍",
   imagem: "Img/ImagemGeoChute/modo-paises.webp", // ícone do cartão (se faltar, usa o emoji acima)
   descricao: "O mundo inteiro",   // texto pequeno no cartão do menu
+  regra: "O modo mais difícil: marque o ponto exato onde você está. Cada quilômetro de distância tira pontos — só quem crava o local leva os 5.000.", // explicação que aparece no balão (tooltip) do modo
   padrao: true,         // modo selecionado ao abrir o jogo
   escala: 1500,         // km — quanto menor, mais exigente a pontuação
   mapa: { centro: [20, 0], zoom: 1 },

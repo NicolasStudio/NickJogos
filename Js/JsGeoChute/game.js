@@ -31,7 +31,14 @@
   }
 
   const pointsFor = (km, escala) => (km < 0.05 ? MAX_POINTS : Math.round(MAX_POINTS * Math.exp(-km / escala)));
-  const calcPoints = (km) => pointsFor(km, mode().escala);
+  // Modos com "raioAcerto" (Capitais): clicar dentro da cidade vale o máximo;
+  // fora dela, no máximo 60% e caindo com a distância. Os outros exigem o ponto exato.
+  const scoreFor = (km, m) => {
+    if (!m.raioAcerto) return pointsFor(km, m.escala);
+    if (km <= m.raioAcerto) return MAX_POINTS;
+    return Math.round(MAX_POINTS * 0.6 * Math.exp(-(km - m.raioAcerto) / m.escala));
+  };
+  const calcPoints = (km) => scoreFor(km, mode());
   const fmtDist = (km) => (km == null ? "—" : km < 1 ? `${Math.round(km * 1000)} m` : `${Math.round(km).toLocaleString("pt-BR")} km`);
   const fmtNum = (n) => n.toLocaleString("pt-BR");
   const fmtTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -93,9 +100,58 @@
     $("best-score").textContent = best ? `🏆 Recorde (${mode().nome}, ${settings.rounds} rodadas): ${fmtNum(best)}` : "";
   }
 
+  // ---------- Balão de explicação (tooltip) ----------
+  // Qualquer elemento com data-dica mostra o balão: ao passar o mouse, ao focar
+  // pelo teclado ou, no celular, ao tocar (some sozinho depois de alguns segundos).
+  const dicaAttr = (m) => (m.regra ? ` data-dica="${esc(m.regra)}" data-dica-titulo="${esc(m.nome)}"` : "");
+  const balao = document.createElement("div");
+  balao.className = "dica";
+  balao.setAttribute("role", "tooltip");
+  document.body.appendChild(balao);
+  let dicaAlvo = null, dicaTimer = null;
+  function mostrarDica(el) {
+    clearTimeout(dicaTimer);
+    dicaAlvo = el;
+    const titulo = el.dataset.dicaTitulo;
+    balao.innerHTML = (titulo ? `<b>${esc(titulo)}</b>` : "") + esc(el.dataset.dica);
+    balao.classList.add("show");
+    const r = el.getBoundingClientRect(), b = balao.getBoundingClientRect();
+    let top = r.top - b.height - 10, embaixo = false;
+    if (top < 8) { top = r.bottom + 10; embaixo = true; }
+    const left = Math.min(Math.max(8, r.left + r.width / 2 - b.width / 2), window.innerWidth - b.width - 8);
+    balao.style.top = top + "px";
+    balao.style.left = left + "px";
+    balao.classList.toggle("embaixo", embaixo);
+    balao.style.setProperty("--seta", `${r.left + r.width / 2 - left}px`);
+  }
+  function esconderDica() {
+    clearTimeout(dicaTimer);
+    dicaAlvo = null;
+    balao.classList.remove("show");
+  }
+  document.addEventListener("pointerover", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const el = e.target.closest("[data-dica]");
+    if (el && el !== dicaAlvo) mostrarDica(el);
+    else if (!el && dicaAlvo) esconderDica();
+  });
+  document.addEventListener("pointerup", (e) => {
+    if (e.pointerType === "mouse") return;
+    const el = e.target.closest("[data-dica]");
+    if (!el) return esconderDica();
+    mostrarDica(el);
+    dicaTimer = setTimeout(esconderDica, 4500);
+  });
+  document.addEventListener("focusin", (e) => {
+    const el = e.target.closest("[data-dica]");
+    if (el && e.target.matches(":focus-visible")) mostrarDica(el);
+  });
+  document.addEventListener("focusout", esconderDica);
+  document.addEventListener("scroll", esconderDica, true);
+
   // ---------- Botões de modo (gerados a partir da pasta modos/) ----------
   document.querySelector('.seg[data-opt="mode"]').innerHTML = MODES
-    .map((m) => `<button data-val="${m.id}" class="mode-card ${m.id === settings.mode ? "on" : ""}">
+    .map((m) => `<button data-val="${m.id}" class="mode-card ${m.id === settings.mode ? "on" : ""}"${dicaAttr(m)}>
       <span class="mode-ico">${m.imagem ? `<img src="${m.imagem}" alt="">` : m.icone}</span>
       <span class="mode-txt"><b>${m.nome}</b><small>${m.descricao || `${m.locais.length} locais`}</small></span>
     </button>`)
@@ -125,7 +181,6 @@
     show("game");
     ensureGuessMap();
     nextRound();
-    WA.som?.apito();
   }
 
   // O mapa de palpite é compartilhado com o multijogador: o clique vai para quem estiver jogando
@@ -184,6 +239,7 @@
     show("game");
     armTimer();
     loadPano(state.current);
+    WA.som?.apito(); // apito de início de cada rodada
     setTimeout(() => {
       guessMap.invalidateSize();
       const v = mode().mapa;
@@ -244,7 +300,8 @@
     if (r.guess) resultMap.fitBounds(L.latLngBounds([[r.lat, r.lng], r.guess]), { padding: [80, 80], paddingBottomRight: [80, 260], maxZoom: 14 });
     else resultMap.setView([r.lat, r.lng], 5);
 
-    $("res-title").textContent = !r.guess ? "⏰ Tempo esgotado!" : r.pts >= 4500 ? "🎯 Incrível!" : r.pts >= 3000 ? "👏 Muito bom!" : r.pts >= 1000 ? "🙂 Nada mal" : "😅 Passou longe...";
+    const raio = mode().raioAcerto;
+    $("res-title").textContent = !r.guess ? "⏰ Tempo esgotado!" : raio ? (r.km <= raio ? mode().tituloAcerto || "🎯 Acertou!" : mode().tituloErro || "😅 Errou a cidade...") : r.pts >= 4500 ? "🎯 Incrível!" : r.pts >= 3000 ? "👏 Muito bom!" : r.pts >= 1000 ? "🙂 Nada mal" : "😅 Passou longe...";
     $("res-distance").textContent = fmtDist(r.km);
     animateNumber($("res-points"), r.pts);
     $("res-bar").style.width = "0";
@@ -367,7 +424,7 @@
 
   // ---------- Ferramentas compartilhadas com o multiplayer.js ----------
   const WA = (window.WA = {
-    $, esc, MODES, MAX_POINTS, shuffle, haversine, pointsFor, fmtDist, fmtNum, fmtTime,
+    $, esc, dicaAttr, MODES, MAX_POINTS, shuffle, haversine, pointsFor, scoreFor, fmtDist, fmtNum, fmtTime,
     makeMap, show, animateNumber, realIcon, playerIcon, loadPano, ensureGuessMap,
     clearPano: () => { $("pano").src = "about:blank"; },
     mp: null, // preenchido pelo multiplayer.js

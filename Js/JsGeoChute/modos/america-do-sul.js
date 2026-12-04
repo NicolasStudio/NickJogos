@@ -11,6 +11,7 @@
   icone: "🏔️",
   imagem: "Img/ImagemGeoChute/modo-america-do-sul.webp", // ícone do cartão (se faltar, usa o emoji acima)
   descricao: "Dos Andes à Amazônia",   // texto pequeno no cartão do menu
+  regra: "Você está em algum lugar da América do Sul. Marque o ponto mais perto possível — a pontuação é mais exigente que no modo América.", // explicação que aparece no balão (tooltip) do modo
   escala: 600,
   mapa: { centro: [-22, -62], zoom: 3 },
   locais: [

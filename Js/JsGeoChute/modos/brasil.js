@@ -11,6 +11,7 @@
   icone: "🦜",
   imagem: "Img/ImagemGeoChute/modo-brasil.webp", // ícone do cartão (se faltar, usa o emoji acima)
   descricao: "Cidades e estados",   // texto pequeno no cartão do menu
+  regra: "Você está em alguma cidade do Brasil. Marque o ponto mais perto possível — como as distâncias são menores, errar por pouco já custa pontos.", // explicação que aparece no balão (tooltip) do modo
   escala: 350,
   mapa: { centro: [-14, -52], zoom: 3 },
   locais: [
