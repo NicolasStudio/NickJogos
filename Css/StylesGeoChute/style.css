@@ -164,6 +164,8 @@ body:has(#screen-mp.active, #screen-lobby.active) .rodape-fixo { display: block;
 }
 .mode-grid button.mode-card:hover { background: #211816; border-color: var(--line-strong); }
 .mode-grid button.mode-card:active { transform: scale(.98); }
+/* número ímpar de modos: o último ocupa a linha inteira */
+.mode-grid button.mode-card:last-child:nth-child(odd) { grid-column: 1 / -1; justify-content: center; }
 .mode-grid button.mode-card.on {
   background: linear-gradient(160deg, rgba(215,38,47,.16), rgba(215,38,47,.04));
   border-color: var(--accent); color: var(--text);
@@ -201,8 +203,10 @@ kbd {
 }
 
 /* ---------- Jogo ---------- */
-#pano-wrap { position: absolute; inset: 0; background: #000; }
-#pano { width: 100%; height: 100%; border: 0; }
+#pano-wrap { position: absolute; inset: 0; background: #000; overflow: hidden; }
+/* O iframe sobe 100px para fora da tela: some a faixa do topo do Street View
+   (caixa de endereço, que entregaria a resposta, e o botão de tela cheia do Google) */
+#pano { position: absolute; left: 0; top: -100px; width: 100%; height: calc(100% + 100px); border: 0; }
 /* A caixa de endereço do Street View (que entregaria a resposta) fica coberta
    pelo próprio HUD, que é ancorado no canto e tem tamanho mínimo para isso */
 .pano-mask { display: none; }
@@ -509,3 +513,19 @@ kbd {
   .room-code { font-size: 2.4rem; }
   .final-score { font-size: 3.3rem; }
 }
+
+/* ---------- Balão de explicação dos modos ---------- */
+.dica {
+  position: fixed; z-index: 50; max-width: min(300px, calc(100vw - 16px)); padding: 10px 14px 11px;
+  background: #f3e9d2; color: #1b1311; border-radius: 12px; border-top: 3px solid var(--accent);
+  box-shadow: 0 10px 28px rgba(0,0,0,.55); font-size: .86rem; font-weight: 600; line-height: 1.35;
+  pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s;
+}
+.dica.show { opacity: 1; transform: none; }
+.dica b { display: block; font-family: var(--font-titulo); font-weight: 400; font-size: 1.2rem; letter-spacing: 1px; text-transform: uppercase; color: var(--accent-deep); line-height: 1.1; margin-bottom: 2px; }
+/* setinha apontando para o modo */
+.dica::after {
+  content: ""; position: absolute; left: var(--seta, 50%); bottom: -7px; margin-left: -7px;
+  border: 7px solid transparent; border-bottom: 0; border-top-color: #f3e9d2;
+}
+.dica.embaixo::after { bottom: auto; top: -7px; border: 7px solid transparent; border-top: 0; border-bottom-color: var(--accent); }
