@@ -249,7 +249,7 @@
     // Configurações (só o host mexe)
     $("lobby-settings").classList.toggle("readonly", !isHost());
     const modeSeg = document.querySelector('.seg[data-mp="mode"]');
-    if (!modeSeg.children.length) modeSeg.innerHTML = W.MODES.map((m) => `<button data-val="${m.id}">${m.imagem ? `<img class="seg-ico" src="${m.imagem}" alt="">` : m.icone} ${esc(m.nome)}</button>`).join("");
+    if (!modeSeg.children.length) modeSeg.innerHTML = W.MODES.map((m) => `<button data-val="${m.id}"${W.dicaAttr(m)}>${m.imagem ? `<img class="seg-ico" src="${m.imagem}" alt="">` : m.icone} ${esc(m.nome)}</button>`).join("");
     document.querySelectorAll(".seg[data-mp]").forEach((seg) => {
       const v = String(st[seg.dataset.mp]);
       seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.val === v));
@@ -332,7 +332,7 @@
     ultimoSeg = null;
     timerId = setInterval(tick, 250);
     tick();
-    if (g.round === 1) W.som?.apito();
+    W.som?.apito(); // apito de início de cada rodada
   }
 
   function tick() {
@@ -442,13 +442,13 @@
     if (finishing === g.round) return;
     finishing = g.round;
     const [lat, lng] = g.locs[g.round - 1];
-    const escala = modeById(room.settings.mode).escala;
+    const modo = modeById(room.settings.mode);
     const res = { players: {}, A: 0, B: 0 };
     Object.keys(g.roster).forEach((id) => {
       const guess = gs[id]; // vale o último clique, mesmo sem confirmar
       if (!guess) { res.players[id] = { km: -1, pts: 0 }; return; }
       const km = W.haversine(lat, lng, guess.lat, guess.lng);
-      const pts = W.pointsFor(km, escala);
+      const pts = W.scoreFor(km, modo);
       res.players[id] = { lat: guess.lat, lng: guess.lng, km, pts };
       res[g.roster[id].team] += pts;
     });

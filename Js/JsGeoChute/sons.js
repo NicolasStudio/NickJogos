@@ -1,6 +1,6 @@
 // =============================================================
 //  GeoChute — Sons (gerados na hora com Web Audio, sem arquivos)
-//  WA.som.apito()  -> apito de juiz no início da partida
+//  WA.som.apito()  -> apito de juiz no início de cada rodada
 //  WA.som.tique(s) -> bipe de cada segundo final (s = segundos restantes)
 //  WA.som.fim()    -> buzina quando o tempo acaba
 // =============================================================
