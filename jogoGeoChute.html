@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Nicolas de Almeida Sousa" />
+  <title>NickJogos - GeoChute</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="Css/header.css" />
+  <link rel="stylesheet" href="Css/footer.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="Css/StylesGeoChute/style.css" />
+</head>
+<body class="nj-page">
+  <!-- Header padrão do NickJogos (o jogo ocupa o resto da tela, abaixo dele) -->
+  <header>
+    <div class="container">
+      <nav class="navbar">
+        <a href="index.html" class="logo">
+          <i class="fas fa-gamepad"></i>
+          NickJogos
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===== TELA INICIAL ===== -->
+  <section id="screen-home" class="screen active">
+    <div class="home-bg"></div>
+    <div class="home-wrap">
+      <div class="brand">
+        <img class="brand-logo" src="Img/ImagemGeoChute/logo.webp" width="600" height="400" alt="Chuteira chutando o planeta Terra">
+        <h1 class="gc-logo">Geo<span>Chute</span></h1>
+        <p class="tagline">Você cai em algum lugar do mundo. Olhe ao redor e chute onde está!</p>
+      </div>
+
+      <div class="home-card">
+        <div class="field">
+          <div class="field-label">Tipo de jogo</div>
+          <div class="seg mode-grid" data-opt="mode"><!-- preenchido pelo game.js a partir da pasta modos/ --></div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <div class="field-label">Rodadas</div>
+            <div class="seg" data-opt="rounds">
+              <button data-val="3">3</button>
+              <button data-val="5" class="on">5</button>
+              <button data-val="10">10</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Tempo por rodada</div>
+            <div class="seg" data-opt="time">
+              <button data-val="0" class="on">∞</button>
+              <button data-val="30">30s</button>
+              <button data-val="60">60s</button>
+              <button data-val="120">2min</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-play" class="btn btn-primary btn-big btn-block"><i class="fas fa-play"></i> Jogar sozinho</button>
+        <button id="btn-mp" class="btn btn-ghost dark btn-big btn-block"><i class="fas fa-users"></i> Multijogador</button>
+        <div id="best-score" class="best"></div>
+      </div>
+
+      <p class="hint">Dica: use <kbd>Espaço</kbd> para confirmar o palpite.</p>
+
+      <!-- Na tela inicial o rodapé fica no fim da rolagem, depois do conteúdo -->
+      <footer class="game-footer rodape-home">
+        <div class="footer-content">
+          <p>© 2026 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
+          <p>Projeto acadêmico sem fins lucrativos</p>
+        </div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ===== TELA DO JOGO ===== -->
+  <section id="screen-game" class="screen">
+    <div id="pano-wrap">
+      <iframe id="pano" title="Street View" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+      <div class="pano-mask"></div>
+      <div id="pano-loading" class="pano-loading"><span class="spinner"></span>Carregando local...</div>
+    </div>
+
+    <div class="hud">
+      <div class="hud-item hud-mode"><small>Modo</small><b id="hud-mode">—</b></div>
+      <div class="hud-item"><small>Rodada</small><b id="hud-round">1/5</b></div>
+      <div class="hud-item" id="hud-score-box"><small>Pontos</small><b id="hud-score">0</b></div>
+      <div class="hud-item hidden" id="hud-teams-box"><small>Placar</small><b><span class="t-blue" id="hud-blue">0</span> <i class="hud-x">×</i> <span class="t-red" id="hud-red">0</span></b></div>
+      <div class="hud-item hidden" id="hud-timer-box"><small>Tempo</small><b id="hud-timer">0:00</b></div>
+    </div>
+
+    <div class="top-actions">
+      <button id="btn-reload" class="btn btn-ghost" title="Voltar ao ponto inicial"><span><i class="fas fa-crosshairs"></i></span><em>Recentralizar</em></button>
+      <button id="btn-quit" class="btn btn-ghost btn-quit" title="Sair da partida"><span><i class="fas fa-xmark"></i></span><em>Sair</em></button>
+    </div>
+
+    <div id="guess-panel" class="guess-panel">
+      <div class="guess-tools">
+        <button id="btn-size" class="icon-btn" title="Aumentar/diminuir mapa"><i class="fas fa-expand"></i></button>
+        <button id="btn-pin" class="icon-btn" title="Fixar mapa aberto"><i class="fas fa-thumbtack"></i></button>
+      </div>
+      <div class="guess-box">
+        <div id="guess-map"></div>
+        <button id="btn-guess" class="btn btn-primary btn-block" disabled>Clique no mapa para chutar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TELA DE RESULTADO DA RODADA ===== -->
+  <section id="screen-result" class="screen">
+    <div id="result-map"></div>
+    <div class="result-card">
+      <h2 id="res-title">Resultado</h2>
+      <p id="res-place" class="res-place"></p>
+      <div class="res-stats">
+        <div><small>Distância</small><b id="res-distance">—</b></div>
+        <div><small>Pontos</small><b id="res-points">0</b></div>
+      </div>
+      <div class="progress"><div id="res-bar"></div></div>
+      <div class="legend"><span><i class="lg-lolli"></i> Local real</span><span><i class="lg-guess">👤</i> Seu palpite</span></div>
+      <button id="btn-next" class="btn btn-primary btn-big btn-block">Próxima rodada ➜</button>
+    </div>
+  </section>
+
+  <!-- ===== TELA FINAL ===== -->
+  <section id="screen-final" class="screen">
+    <div id="final-map"></div>
+    <div class="result-card final-card">
+      <div class="final-head">
+        <small>Fim de jogo</small>
+        <div class="final-score"><span id="final-total">0</span><small> / <span id="final-max">25000</span></small></div>
+        <p id="final-msg"></p>
+      </div>
+      <table class="summary">
+        <thead><tr><th>#</th><th>Local</th><th>Distância</th><th>Pontos</th></tr></thead>
+        <tbody id="final-rows"></tbody>
+      </table>
+      <div class="legend"><span><i class="lg-lolli"></i> Local real</span><span><i class="lg-guess">1</i> Seu palpite</span></div>
+      <div class="final-actions">
+        <button id="btn-again" class="btn btn-primary btn-big"><i class="fas fa-rotate-right"></i> Jogar de novo</button>
+        <button id="btn-home" class="btn btn-ghost dark btn-big"><i class="fas fa-house"></i> Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MULTIJOGADOR: ENTRAR / CRIAR SALA ===== -->
+  <section id="screen-mp" class="screen">
+    <div class="home-bg"></div>
+    <div class="home-wrap">
+      <div class="brand">
+        <img class="brand-logo" src="Img/ImagemGeoChute/logo.webp" width="600" height="400" alt="Chuteira chutando o planeta Terra">
+        <h1 class="gc-logo">Geo<span>Chute</span></h1>
+        <p class="tagline">Multijogador: times de 1 a 4 jogadores, cada um no seu computador.</p>
+      </div>
+      <div class="home-card mp-card-form">
+        <div class="field">
+          <div class="field-label">Seu nome</div>
+          <input id="mp-name" class="input" maxlength="16" placeholder="Como quer ser chamado?" autocomplete="off" />
+        </div>
+        <button id="btn-create" class="btn btn-primary btn-big btn-block"><i class="fas fa-plus"></i> Criar sala</button>
+        <div class="divider"><span>ou entre numa sala</span></div>
+        <div class="join-row">
+          <input id="mp-code" class="input code" maxlength="5" placeholder="CÓDIGO" autocomplete="off" />
+          <button id="btn-join" class="btn btn-ghost dark btn-big">Entrar <i class="fas fa-arrow-right"></i></button>
+        </div>
+        <p id="mp-error" class="form-error"></p>
+      </div>
+      <button id="btn-mp-back" class="btn btn-link">← Voltar ao menu</button>
+    </div>
+  </section>
+
+  <!-- ===== MULTIJOGADOR: SALA (LOBBY) ===== -->
+  <section id="screen-lobby" class="screen">
+    <div class="home-bg"></div>
+    <div class="home-wrap">
+      <div class="home-card lobby-card">
+        <div class="lobby-head">
+          <div>
+            <div class="field-label">Código da sala</div>
+            <div id="lobby-code" class="room-code">-----</div>
+          </div>
+          <button id="btn-invite" class="btn btn-ghost dark"><i class="fas fa-link"></i> Copiar convite</button>
+        </div>
+
+        <div class="teams">
+          <div class="team" id="team-A"><div class="team-title"></div><div class="slots"></div></div>
+          <div class="vs">VS</div>
+          <div class="team" id="team-B"><div class="team-title"></div><div class="slots"></div></div>
+        </div>
+        <div id="lobby-bench" class="bench"></div>
+
+        <div id="lobby-settings" class="lobby-settings">
+          <div class="field">
+            <div class="field-label">Formato</div>
+            <div class="seg" data-mp="size">
+              <button data-val="1">1x1</button><button data-val="2">2x2</button><button data-val="3">3x3</button><button data-val="4">4x4</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-label">Tipo de jogo</div>
+            <div class="seg" data-mp="mode"><!-- preenchido pelo multiplayer.js --></div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <div class="field-label">Rodadas</div>
+              <div class="seg" data-mp="rounds"><button data-val="3">3</button><button data-val="5">5</button><button data-val="10">10</button></div>
+            </div>
+            <div class="field">
+              <div class="field-label">Tempo por rodada</div>
+              <div class="seg" data-mp="time"><button data-val="30">30s</button><button data-val="60">60s</button><button data-val="120">2min</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lobby-actions">
+          <button id="btn-start" class="btn btn-primary btn-big"><i class="fas fa-play"></i> Iniciar partida</button>
+          <button id="btn-leave" class="btn btn-ghost dark btn-big">Sair</button>
+        </div>
+        <p id="lobby-status" class="lobby-status"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MULTIJOGADOR: RESULTADO DA RODADA ===== -->
+  <section id="screen-mp-result" class="screen">
+    <div id="mp-result-map" class="full-map"></div>
+    <div class="result-card side-card">
+      <small class="eyebrow" id="mpr-round"></small>
+      <h2 id="mpr-title"></h2>
+      <p class="res-place" id="mpr-place"></p>
+      <div class="duel" id="mpr-duel"></div>
+      <table class="summary">
+        <thead><tr><th></th><th>Jogador</th><th>Distância</th><th>Pontos</th></tr></thead>
+        <tbody id="mpr-rows"></tbody>
+      </table>
+      <button id="btn-mp-next" class="btn btn-primary btn-big btn-block"></button>
+    </div>
+  </section>
+
+  <!-- ===== MULTIJOGADOR: FIM DE JOGO ===== -->
+  <section id="screen-mp-final" class="screen">
+    <div id="mp-final-map" class="full-map"></div>
+    <div class="result-card side-card">
+      <small class="eyebrow">Fim de jogo</small>
+      <h2 id="mpf-title"></h2>
+      <div class="duel" id="mpf-duel"></div>
+      <table class="summary">
+        <thead><tr><th></th><th>Jogador</th><th>Melhor</th><th>Total</th></tr></thead>
+        <tbody id="mpf-rows"></tbody>
+      </table>
+      <div class="final-actions">
+        <button id="btn-mp-lobby" class="btn btn-primary btn-big"><i class="fas fa-rotate-left"></i> Voltar à sala</button>
+        <button id="btn-mp-exit" class="btn btn-ghost dark btn-big">Sair</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Rodapé padrão do NickJogos fixo embaixo (telas do multijogador; some durante a partida) -->
+  <footer class="game-footer rodape-fixo">
+    <div class="footer-content">
+      <p>© 2026 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
+      <p>Projeto acadêmico sem fins lucrativos</p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Tipos de jogo: um arquivo por modo. Para criar um modo novo, copie um deles (em Js/JsGeoChute/modos) e adicione aqui. -->
+  <script src="Js/JsGeoChute/modos/paises.js"></script>
+  <script src="Js/JsGeoChute/modos/america.js"></script>
+  <script src="Js/JsGeoChute/modos/america-do-sul.js"></script>
+  <script src="Js/JsGeoChute/modos/brasil.js"></script>
+  <script src="Js/JsGeoChute/game.js"></script>
+  <!-- Multijogador (Firebase). Configure em firebase-config.js -->
+  <script src="Js/JsGeoChute/firebase-config.js"></script>
+  <script src="Js/JsGeoChute/multiplayer.js"></script>
+  <script>
+    // As telas do jogo ficam entre o header e o rodapé do NickJogos
+    const ajustarHeader = () => {
+      const raiz = document.documentElement.style;
+      const topo = document.querySelector("header").offsetHeight; // 0 quando está escondido (partida)
+      if (topo) raiz.setProperty("--nj-header", topo + "px");
+      // os dois rodapés têm a mesma altura; o escondido mede 0
+      const rodape = Math.max(...[...document.querySelectorAll(".game-footer")].map((f) => f.offsetHeight));
+      if (rodape) raiz.setProperty("--nj-footer", rodape + "px");
+    };
+    ajustarHeader();
+    addEventListener("resize", ajustarHeader);
+  </script>
+</body>
+</html>
