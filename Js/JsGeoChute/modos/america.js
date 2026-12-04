@@ -11,6 +11,7 @@
   icone: "🌎",
   imagem: "Img/ImagemGeoChute/modo-america.webp", // ícone do cartão (se faltar, usa o emoji acima)
   descricao: "Do Alasca à Patagônia",   // texto pequeno no cartão do menu
+  regra: "Você está em algum lugar das Américas, do Alasca à Patagônia. Marque o ponto mais perto possível: quanto menor a distância, mais pontos (até 5.000).", // explicação que aparece no balão (tooltip) do modo
   escala: 900,
   mapa: { centro: [12, -80], zoom: 2 },
   locais: [
