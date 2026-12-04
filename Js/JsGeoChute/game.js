@@ -125,6 +125,7 @@
     show("game");
     ensureGuessMap();
     nextRound();
+    WA.som?.apito();
   }
 
   // O mapa de palpite é compartilhado com o multijogador: o clique vai para quem estiver jogando
@@ -213,7 +214,8 @@
     timerId = setInterval(() => {
       left--;
       render();
-      if (left <= 0) { clearInterval(timerId); submitGuess(); }
+      if (left > 0 && left <= 10) WA.som?.tique(left);
+      if (left <= 0) { clearInterval(timerId); WA.som?.fim(); submitGuess(); }
     }, 1000);
   }
 
@@ -321,6 +323,22 @@
     else if (confirm("Sair da partida atual?")) quit();
   };
   $("btn-reload").onclick = () => lastPano && loadPano(lastPano);
+
+  // Tela cheia do jogo inteiro (Street View + HUD + mapa). Some onde não há suporte (iPhone).
+  const raiz = document.documentElement;
+  const telaCheia = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if (!(raiz.requestFullscreen || raiz.webkitRequestFullscreen)) $("btn-full").classList.add("hidden");
+  $("btn-full").onclick = () => {
+    if (telaCheia()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else (raiz.requestFullscreen || raiz.webkitRequestFullscreen).call(raiz);
+  };
+  const pintarTelaCheia = () => {
+    const on = !!telaCheia();
+    $("btn-full").querySelector("i").className = on ? "fas fa-compress" : "fas fa-expand";
+    $("btn-full").querySelector("em").textContent = on ? "Sair da tela cheia" : "Tela cheia";
+  };
+  document.addEventListener("fullscreenchange", pintarTelaCheia);
+  document.addEventListener("webkitfullscreenchange", pintarTelaCheia);
 
   // O iframe do Street View "rouba" o teclado; ao sair dele, trazemos o foco de volta
   const reclaimFocus = () => {
