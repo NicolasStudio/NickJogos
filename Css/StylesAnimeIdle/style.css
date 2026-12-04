@@ -447,6 +447,34 @@ main.container {
   transform: translate(3px, 3px);
   box-shadow: 2px 2px 0 var(--tinta);
 }
+/* limite de partidas por dia atingido */
+.vitoria button:disabled {
+  cursor: not-allowed;
+  background: #8a8396;
+  transform: none;
+  box-shadow: var(--sombra);
+}
+.vitoria .vitoria-limite {
+  background: var(--tinta);
+  color: var(--amarelo);
+}
+
+.partidas-hoje {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.partidas-hoje strong {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--amarelo);
+  color: var(--tinta);
+}
+.partidas-hoje.esgotado strong { background: var(--vermelho); color: var(--papel); }
 
 @keyframes pular {
   from { transform: scale(0.3) rotate(-8deg); opacity: 0; }
