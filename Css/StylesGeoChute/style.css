@@ -50,13 +50,10 @@ body:has(#screen-game.active, #screen-result.active, #screen-final.active, #scre
 /* ---------- Rodapé padrão do NickJogos ---------- */
 .game-footer { margin: 0; padding: 10px 0; }
 .game-footer p { margin: 2px 0; }
-/* Telas do multijogador: fixo embaixo. Na partida e nos resultados some, para o mapa usar a tela toda */
-.rodape-fixo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: none; }
-body:has(#screen-mp.active, #screen-lobby.active) .rodape-fixo { display: block; }
-#screen-mp, #screen-lobby { bottom: var(--nj-footer, 0px); }
-/* Tela inicial: no fim da rolagem, ocupando a largura toda (compensa o padding da .home-wrap) */
+/* Tela inicial, multijogador e sala: no fim da rolagem (nunca fixo por cima do conteúdo),
+   ocupando a largura toda (compensa o padding da .home-wrap). Na partida não aparece. */
 .rodape-home { align-self: stretch; margin: auto -16px -32px; flex-shrink: 0; }
-#screen-home .brand { margin-top: auto; } /* com o margin auto do rodapé, o conteúdo continua centralizado */
+.home-wrap > :first-child { margin-top: auto; } /* com o margin auto do rodapé, o conteúdo continua centralizado */
 
 /* ---------- Botões ---------- */
 .btn {

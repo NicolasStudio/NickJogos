@@ -142,6 +142,7 @@
     const snap = await ref.once("value");
     const r = snap.val();
     if (!r) throw new Error("Sala não encontrada. Confira o código.");
+    if (r.jogo && r.jogo !== "geochute") throw new Error("Esse código não é de uma sala do GeoChute."); // salas do Anime Idle usam a mesma área
     if (r.status !== "lobby") throw new Error("Essa partida já começou. Espere ela acabar e tente de novo.");
     code = c; roomRef = ref; room = r;
     const me = ref.child("players/" + pid);
