@@ -2,13 +2,43 @@
 //
 // Para registrar uma atualização, adicione um bloco NO TOPO da lista:
 //   {
-//     data: "AAAA-MM-DD",          // a data também decide a bolinha de "novo"
+//     data: "AAAA-MM-DD",
 //     titulo: "Resumo curto",
 //     itens: ["O que mudou", "+5 personagens de Yu-Gi-Oh!: Fulano, Ciclano…"],
 //   },
 // Quem ainda não viu a atualização mais recente vê uma bolinha vermelha no botão.
 
 export const novidades = [
+  {
+    data: "2026-12-10",
+    titulo: "+8 personagens de Pokémon",
+    itens: [
+      "Gary, Dawn, Paul e Tracey Sketchit",
+      "Professor Carvalho, Enfermeira Joy e Policial Jenny",
+      "Wobbuffet",
+    ],
+  },
+  {
+    data: "2026-12-10",
+    titulo: "+25 personagens de Naruto",
+    itens: [
+      "Hokages: Hiruzen Sarutobi, Minato Namikaze, Tsunade, Hashirama Senju e Tobirama Senju",
+      "Jiraiya, Chiyo, Danzou Shimura, Sakumo Hatake e Hanzou da Salamandra",
+      "Kimimaro e o Quarteto do Som: Jiroubou, Kidoumaru, Sakon e Ukon e Tayuya",
+      "Bijuus: Shukaku, Matatabi, Isobu, Son Goku, Kokuō, Saiken, Chōmei, Gyūki, Kurama e Juubi",
+    ],
+  },
+  {
+    data: "2026-12-10",
+    titulo: "+20 personagens de Dragon Ball",
+    itens: [
+      "Android 8, 13, 16, 17 e 18",
+      "Bulma, Chi Chi, Vovô Gohan, Puar, Chaos e Yajirobe",
+      "Mr. Satan, Videl, Pan e Uub",
+      "Kaioh do Sul, Kaioh do Leste e Kaioh do Oeste",
+      "Beerus e Whis",
+    ],
+  },
   {
     data: "2026-12-09",
     titulo: "Multijogador online",

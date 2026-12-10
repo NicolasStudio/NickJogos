@@ -527,20 +527,26 @@ $("btnSairJogo").addEventListener("click", () => {
 
 // ---------- Novidades ----------
 // A bolinha vermelha aparece até a pessoa abrir a lista depois da atualização mais recente.
-const CHAVE_NOVIDADES = "animeIdle.novidadesVistas";
-const ultimaNovidade = novidades[0]?.data || "";
+// Guarda data + título da última vista, então duas atualizações no mesmo dia também contam.
+const CHAVE_NOVIDADES = "animeIdle.novidadeVista";
+const chaveNovidade = (n) => (n ? `${n.data}|${n.titulo}` : "");
+const ultimaNovidade = chaveNovidade(novidades[0]);
+// quantas do topo da lista a pessoa ainda não viu (primeira visita ou desconhecida: só a mais recente)
+function qtdNaoVistas() {
+  const i = novidades.findIndex((n) => chaveNovidade(n) === localStorage.getItem(CHAVE_NOVIDADES));
+  return i >= 0 ? i : 1;
+}
 function fmtData(iso) {
   const [a, m, d] = iso.split("-");
   return `${d}/${m}/${a}`;
 }
 function abrirNovidades() {
-  // primeira visita: só a mais recente ganha a etiqueta "Novo"
-  const vista = localStorage.getItem(CHAVE_NOVIDADES) || novidades[1]?.data || "";
-  $("novidadesLista").innerHTML = novidades.map((n) => `
+  const naoVistas = qtdNaoVistas();
+  $("novidadesLista").innerHTML = novidades.map((n, i) => `
     <article class="novidade">
       <div class="novidade-topo">
         <span class="novidade-data">${fmtData(n.data)}</span>
-        ${n.data > vista ? '<span class="novidade-tag">Novo</span>' : ""}
+        ${i < naoVistas ? '<span class="novidade-tag">Novo</span>' : ""}
       </div>
       <h3>${esc(n.titulo)}</h3>
       <ul>${n.itens.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
@@ -560,7 +566,7 @@ $("btnNovidades").addEventListener("click", abrirNovidades);
 $("novidadesFechar").addEventListener("click", fecharNovidades);
 $("modalNovidades").addEventListener("click", (e) => { if (e.target === e.currentTarget) fecharNovidades(); });
 addEventListener("keydown", (e) => { if (e.key === "Escape") fecharNovidades(); });
-$("pontoNovo").classList.toggle("escondido", !ultimaNovidade || (localStorage.getItem(CHAVE_NOVIDADES) || "") >= ultimaNovidade);
+$("pontoNovo").classList.toggle("escondido", !ultimaNovidade || qtdNaoVistas() === 0);
 
 montarCarrossel();
 montarCabecalho();
