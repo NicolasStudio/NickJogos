@@ -2905,8 +2905,8 @@ const protagonistas = [
   },
   {
     id: 180,
-    nome: "Puar",
-    imagem: "Img/ImagemAnimeIdle/Personagens/dragonBall/Puar.png",
+    nome: "Pual",
+    imagem: "Img/ImagemAnimeIdle/Personagens/dragonBall/Pual.png",
 
     anime: "Dragon Ball",
     tipoAnime: "Shonen",
