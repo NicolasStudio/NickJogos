@@ -70,7 +70,7 @@
 
       <p class="hint">Dica: use <kbd>Espaço</kbd> para confirmar o palpite.</p>
 
-      <!-- Na tela inicial o rodapé fica no fim da rolagem, depois do conteúdo -->
+      <!-- O rodapé fica no fim da rolagem, depois do conteúdo (aqui, no multijogador e na sala) -->
       <footer class="game-footer rodape-home">
         <div class="footer-content">
           <p>© 2026 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
@@ -176,6 +176,12 @@
         <p id="mp-error" class="form-error"></p>
       </div>
       <button id="btn-mp-back" class="btn btn-link">← Voltar ao menu</button>
+      <footer class="game-footer rodape-home">
+        <div class="footer-content">
+          <p>© 2026 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
+          <p>Projeto acadêmico sem fins lucrativos</p>
+        </div>
+      </footer>
     </div>
   </section>
 
@@ -228,6 +234,12 @@
         </div>
         <p id="lobby-status" class="lobby-status"></p>
       </div>
+      <footer class="game-footer rodape-home">
+        <div class="footer-content">
+          <p>© 2026 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
+          <p>Projeto acadêmico sem fins lucrativos</p>
+        </div>
+      </footer>
     </div>
   </section>
 
@@ -265,14 +277,6 @@
     </div>
   </section>
 
-  <!-- Rodapé padrão do NickJogos fixo embaixo (telas do multijogador; some durante a partida) -->
-  <footer class="game-footer rodape-fixo">
-    <div class="footer-content">
-      <p>© 2026 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
-      <p>Projeto acadêmico sem fins lucrativos</p>
-    </div>
-  </footer>
-
   <div id="toast" class="toast"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
@@ -289,14 +293,11 @@
   <script src="Js/JsGeoChute/firebase-config.js"></script>
   <script src="Js/JsGeoChute/multiplayer.js"></script>
   <script>
-    // As telas do jogo ficam entre o header e o rodapé do NickJogos
+    // As telas do jogo ficam abaixo do header do NickJogos
     const ajustarHeader = () => {
       const raiz = document.documentElement.style;
       const topo = document.querySelector("header").offsetHeight; // 0 quando está escondido (partida)
       if (topo) raiz.setProperty("--nj-header", topo + "px");
-      // os dois rodapés têm a mesma altura; o escondido mede 0
-      const rodape = Math.max(...[...document.querySelectorAll(".game-footer")].map((f) => f.offsetHeight));
-      if (rodape) raiz.setProperty("--nj-footer", rodape + "px");
     };
     ajustarHeader();
     addEventListener("resize", ajustarHeader);

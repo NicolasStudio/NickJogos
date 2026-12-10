@@ -1,4 +1,6 @@
 import protagonistas from "./protagonistas.js";
+import { iniciarOnline } from "./online.js";
+import { novidades } from "./novidades.js";
 
 // Colunas da tabela. Para adicionar uma nova dica, basta adicionar aqui
 // (e o campo correspondente em protagonistas.js).
@@ -15,16 +17,23 @@ const colunas = [
   { campo: "redimido", titulo: "Vilão redimido", tipo: "texto" },
 ];
 
-const campoBusca = document.getElementById("campoBusca");
-const listaSugestoes = document.getElementById("sugestoes");
-const cabecalho = document.getElementById("cabecalho");
-const palpitesEl = document.getElementById("palpites");
-const tentativasEl = document.getElementById("tentativas");
-const vitoriaEl = document.getElementById("vitoria");
+const $ = (id) => document.getElementById(id);
+const campoBusca = $("campoBusca");
+const listaSugestoes = $("sugestoes");
+const cabecalho = $("cabecalho");
+const palpitesEl = $("palpites");
+const tentativasEl = $("tentativas");
+const vitoriaEl = $("vitoria");
+const porId = new Map(protagonistas.map((p) => [p.id, p]));
+const ANIMES = [...new Set(protagonistas.map((p) => p.anime))];
+// Personagens dos animes escolhidos (null ou lista vazia = todos)
+function daPool(animes) {
+  const s = animes && animes.length ? new Set(animes) : null;
+  const lista = protagonistas.filter((p) => !s || s.has(p.anime));
+  return lista.length ? lista : protagonistas; // anime que não existe mais = todos
+}
 
-let alvo;
-let palpites = [];
-let fimDeJogo = false;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 // ---------- Utilidades ----------
 
@@ -69,115 +78,178 @@ function compararNumero(palpite, certo) {
   return { estado: "errado", seta: palpite < certo ? "maior" : "menor" };
 }
 
-// ---------- Limite de partidas por dia ----------
-// Guardado no navegador (localStorage). A partida em andamento também fica salva,
-// assim recarregar a página não sorteia outro personagem nem gasta outra partida.
-
-const LIMITE_DIARIO = 3;
-const CHAVE_DIA = "animeIdle.dia";
-const porId = new Map(protagonistas.map((p) => [p.id, p]));
-
-function hoje() {
-  const d = new Date();
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+// 83456 ms -> "1:23.4"
+function fmtTempo(ms) {
+  ms = Math.max(0, Math.round(ms || 0));
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}.${Math.floor((ms % 1000) / 100)}`;
 }
 
-function lerEstado() {
-  try {
-    const e = JSON.parse(localStorage.getItem(CHAVE_DIA));
-    if (e && e.data === hoje()) return e;
-  } catch {}
-  return { data: hoje(), jogadas: 0, atual: null };
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => t.classList.remove("show"), 3500);
 }
 
-function salvarEstado() {
-  try {
-    localStorage.setItem(CHAVE_DIA, JSON.stringify(estado));
-  } catch {}
+// Confirmação no estilo do jogo. Devolve uma Promise: true = confirmou, false = cancelou.
+// Esc ou clicar fora cancela. O foco começa no Cancelar, para um Enter sem querer não confirmar.
+function confirmar({ titulo, texto = "", ok = "Confirmar", cancelar = "Cancelar", icone = "❓" }) {
+  const modal = $("modal");
+  $("modalIcone").textContent = icone;
+  $("modalTitulo").textContent = titulo;
+  $("modalTexto").textContent = texto;
+  $("modalTexto").classList.toggle("escondido", !texto);
+  $("modalOk").textContent = ok;
+  $("modalCancelar").textContent = cancelar;
+  modal.classList.remove("escondido");
+  $("modalCancelar").focus();
+  return new Promise((resolve) => {
+    const fechar = (resposta) => {
+      modal.classList.add("escondido");
+      $("modalOk").onclick = $("modalCancelar").onclick = modal.onclick = null;
+      removeEventListener("keydown", teclas, true);
+      resolve(resposta);
+    };
+    const teclas = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); fechar(false); }
+    };
+    $("modalOk").onclick = () => fechar(true);
+    $("modalCancelar").onclick = () => fechar(false);
+    modal.onclick = (e) => { if (e.target === modal) fechar(false); };
+    addEventListener("keydown", teclas, true);
+  });
 }
 
-let estado = lerEstado();
-
-// virou o dia com a página aberta? recomeça a contagem
-// (uma partida que estava em andamento continua e conta como a 1ª do novo dia)
-function conferirDia() {
-  if (estado.data === hoje()) return;
-  const emAndamento = estado.atual && !estado.atual.fim;
-  estado = { data: hoje(), jogadas: emAndamento ? 1 : 0, atual: estado.atual };
-  salvarEstado();
+// ---------- Seletor de animes ("Todos" ou um ou vários) ----------
+// selecionados = lista de nomes de anime ou null (= todos)
+function montarChips(el, selecionados, { aoMudar, somenteLeitura = false } = {}) {
+  const todos = !selecionados || !selecionados.length || selecionados.length === ANIMES.length;
+  const sel = new Set(todos ? [] : selecionados);
+  const qtd = (a) => protagonistas.filter((p) => p.anime === a).length;
+  el.classList.toggle("readonly", somenteLeitura);
+  el.innerHTML = `<button data-anime="" class="${todos ? "on" : ""}">Todos <small>${protagonistas.length}</small></button>` +
+    ANIMES.map((a) => `<button data-anime="${esc(a)}" class="${sel.has(a) ? "on" : ""}">${esc(a)} <small>${qtd(a)}</small></button>`).join("");
+  el.querySelectorAll("button").forEach((b) => (b.disabled = somenteLeitura));
+  el.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b || somenteLeitura) return;
+    const a = b.dataset.anime;
+    let novo = null;
+    if (a) {
+      const s = new Set(sel);
+      if (s.has(a)) s.delete(a); else s.add(a);
+      novo = s.size && s.size < ANIMES.length ? ANIMES.filter((x) => s.has(x)) : null;
+    }
+    aoMudar(novo);
+  };
 }
 
-function partidasRestantes() {
-  return Math.max(0, LIMITE_DIARIO - estado.jogadas);
+// ---------- Telas ----------
+const TELAS = ["inicio", "sala", "jogo", "resultado", "final"];
+function mostrar(nome) {
+  TELAS.forEach((t) => $("tela-" + t).classList.toggle("escondido", t !== nome));
+  window.scrollTo({ top: 0 });
 }
 
-function tempoAteAmanha() {
-  const agora = new Date();
-  const amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1);
-  const min = Math.ceil((amanha - agora) / 60000);
-  const h = Math.floor(min / 60);
-  return h ? `${h}h ${String(min % 60).padStart(2, "0")}min` : `${min}min`;
+// Ajusta a tela de partida para o solo ou para o multijogador
+function prepararTelaJogo({ solo, rodada, total }) {
+  $("rodadaRotulo").textContent = solo ? "Partida" : "Rodada";
+  $("rodadaTxt").textContent = solo ? `${Math.min(estado.jogadas, LIMITE_DIARIO)}/${LIMITE_DIARIO}` : `${rodada}/${total}`;
+  $("corrida").classList.toggle("escondido", solo);
+  $("acoesRodada").classList.toggle("escondido", solo);
 }
 
-function atualizarLimite() {
-  conferirDia();
-  const esgotado = partidasRestantes() === 0;
-  const info = document.getElementById("partidasHoje");
-  info.innerHTML = `Partidas hoje <strong>${Math.min(estado.jogadas, LIMITE_DIARIO)}/${LIMITE_DIARIO}</strong>`;
-  info.classList.toggle("esgotado", esgotado);
+// ---------- Rodada (a mesma mecânica no solo e no multijogador) ----------
+// opções: { alvo, inicio (ms), agora() (relógio), palpitesSalvos, aoChutar(p, n, acertou, tempo), aoAcertar(n, tempo) }
+let alvo = null;
+let palpites = [];
+let fimDeJogo = true;
+let rodada = null;
+let cronoId = null;
+let poolBusca = protagonistas; // personagens que aparecem na busca (animes escolhidos)
 
-  const botao = document.getElementById("botaoNovoJogo");
-  const aviso = document.getElementById("vitoriaLimite");
-  botao.disabled = esgotado;
-  botao.textContent = esgotado ? "Volte amanhã" : `Jogar de novo (${partidasRestantes()} restante${partidasRestantes() === 1 ? "" : "s"})`;
-  aviso.classList.toggle("escondido", !esgotado);
-  aviso.textContent = `Você já jogou as ${LIMITE_DIARIO} partidas de hoje. Novas partidas em ${tempoAteAmanha()}.`;
-}
-
-// ---------- Jogo ----------
-
-function limparTela() {
+function iniciarRodada(opcoes) {
+  rodada = opcoes;
+  alvo = opcoes.alvo;
+  poolBusca = opcoes.pool || protagonistas;
   palpites = [];
   fimDeJogo = false;
   palpitesEl.innerHTML = "";
   listaSugestoes.innerHTML = "";
   vitoriaEl.classList.add("escondido");
-  campoBusca.disabled = false;
   campoBusca.value = "";
+  (opcoes.palpitesSalvos || []).forEach((p) => {
+    palpites.push(p);
+    palpitesEl.prepend(criarLinha(p));
+  });
+  atualizarTentativas();
+  clearInterval(cronoId);
+  cronoId = setInterval(tique, 100);
+  tique();
 }
 
-function novoJogo() {
-  conferirDia();
-  if (partidasRestantes() === 0) {
-    atualizarLimite();
+// Cronômetro progressivo; antes da largada mostra a contagem "3, 2, 1"
+function tique() {
+  if (!rodada) return;
+  const contagem = $("contagem");
+  const falta = rodada.inicio - rodada.agora();
+  if (falta > 0) {
+    campoBusca.disabled = true;
+    contagem.classList.remove("escondido");
+    contagem.textContent = Math.ceil(falta / 1000);
+    $("cronometro").textContent = fmtTempo(0);
     return;
   }
-  alvo = protagonistas[Math.floor(Math.random() * protagonistas.length)];
-  estado.jogadas++;
-  estado.atual = { alvo: alvo.id, palpites: [], fim: false };
-  salvarEstado();
-  limparTela();
-  atualizarTentativas();
-  atualizarLimite();
-  campoBusca.focus();
+  if (!contagem.classList.contains("escondido")) {
+    contagem.classList.add("escondido");
+    if (!fimDeJogo) {
+      campoBusca.disabled = false;
+      campoBusca.focus();
+    }
+  }
+  if (!fimDeJogo) $("cronometro").textContent = fmtTempo(rodada.agora() - rodada.inicio);
 }
 
-// Volta a partida salva de hoje (em andamento ou já terminada)
-function restaurarJogo() {
-  const atual = estado.atual;
-  alvo = atual && porId.get(atual.alvo);
-  if (!alvo) return false;
-  limparTela();
-  palpites = atual.palpites.map((id) => porId.get(id)).filter(Boolean);
-  palpites.forEach((p) => palpitesEl.prepend(criarLinha(p)));
+// Para tudo (sair da partida, fim da rodada no online)
+function pararRodada() {
+  clearInterval(cronoId);
+  rodada = null;
+  fimDeJogo = true;
+  campoBusca.disabled = true;
+  listaSugestoes.innerHTML = "";
+  $("contagem").classList.add("escondido");
+}
+
+// Trava a busca mas deixa a tela como está (acertou ou desistiu no online)
+function travarBusca() {
+  fimDeJogo = true;
+  campoBusca.disabled = true;
+  listaSugestoes.innerHTML = "";
+}
+
+function chutar(personagem) {
+  if (fimDeJogo || !rodada || palpites.includes(personagem)) return;
+  if (rodada.agora() < rodada.inicio) return;
+
+  palpites.push(personagem);
+  campoBusca.value = "";
+  listaSugestoes.innerHTML = "";
   atualizarTentativas();
-  atualizarLimite();
-  if (atual.fim) {
-    fimDeJogo = true;
-    campoBusca.disabled = true;
-    mostrarVitoria(false);
+  palpitesEl.prepend(criarLinha(personagem)); // palpite mais recente fica em cima
+
+  // guarda a rodada antes de avisar: no online, o último acerto pode encerrar a rodada na hora
+  const r = rodada, n = palpites.length;
+  const acertou = personagem === alvo;
+  const tempo = r.agora() - r.inicio;
+  if (acertou) {
+    travarBusca();
+    $("cronometro").textContent = fmtTempo(tempo);
   }
-  return true;
+  r.aoChutar?.(personagem, n, acertou, tempo);
+  // espera a animação das células terminar
+  if (acertou) setTimeout(() => { if (rodada === r) r.aoAcertar?.(n, tempo); }, (colunas.length + 1) * 250 + 400);
 }
 
 function montarCabecalho() {
@@ -190,12 +262,12 @@ function atualizarTentativas() {
     ? `Tentativas <strong>${palpites.length}</strong>`
     : "";
   // esconde o cabeçalho da tabela enquanto não houver palpites
-  document.getElementById("tabela").classList.toggle("vazia", !palpites.length);
+  $("tabela").classList.toggle("vazia", !palpites.length);
 }
 
 // Faixa animada com os rostos dos personagens no topo da página
 function montarCarrossel() {
-  const faixa = document.getElementById("carrossel");
+  const faixa = $("carrossel");
   const embaralhados = [...protagonistas].sort(() => Math.random() - 0.5);
   // duplica a lista para a animação dar a volta sem "pulo"
   faixa.innerHTML = [...embaralhados, ...embaralhados]
@@ -203,31 +275,7 @@ function montarCarrossel() {
     .join("");
 
   const totalAnimes = new Set(protagonistas.map((p) => p.anime)).size;
-  document.getElementById("contador").textContent =
-    `${protagonistas.length} personagens · ${totalAnimes} animes`;
-}
-
-function chutar(personagem) {
-  if (fimDeJogo || palpites.includes(personagem)) return;
-
-  palpites.push(personagem);
-  estado.atual.palpites.push(personagem.id);
-  if (personagem === alvo) estado.atual.fim = true;
-  salvarEstado();
-  campoBusca.value = "";
-  listaSugestoes.innerHTML = "";
-  atualizarTentativas();
-
-  const linha = criarLinha(personagem);
-  palpitesEl.prepend(linha); // palpite mais recente fica em cima
-
-  if (personagem === alvo) {
-    fimDeJogo = true;
-    campoBusca.disabled = true;
-    // espera a animação das células terminar
-    const atraso = (colunas.length + 1) * 250 + 400;
-    setTimeout(mostrarVitoria, atraso);
-  }
+  $("contador").textContent = `${protagonistas.length} personagens · ${totalAnimes} animes`;
 }
 
 function criarLinha(personagem) {
@@ -266,13 +314,154 @@ function criarLinha(personagem) {
   return linha;
 }
 
-function mostrarVitoria(rolar = true) {
-  document.getElementById("vitoriaImagem").src = alvo.imagem;
-  document.getElementById("vitoriaTexto").innerHTML =
-    `Era <strong>${alvo.nome}</strong>! Você acertou em <strong>${palpites.length}</strong> ${palpites.length === 1 ? "tentativa" : "tentativas"}.`;
-  atualizarLimite();
+// Painel amarelo de "Acertou!" (solo e online)
+function mostrarVitoria({ titulo = "Acertou!", imagem, html, botoes = true }) {
+  $("vitoriaTitulo").textContent = titulo;
+  const img = $("vitoriaImagem");
+  img.classList.toggle("escondido", !imagem);
+  if (imagem) img.src = imagem;
+  $("vitoriaTexto").innerHTML = html;
+  $("vitoriaBotoes").classList.toggle("escondido", !botoes);
+  if (!botoes) $("vitoriaLimite").classList.add("escondido");
   vitoriaEl.classList.remove("escondido");
-  if (rolar) vitoriaEl.scrollIntoView({ behavior: "smooth" });
+  vitoriaEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// ---------- Solo: limite de partidas por dia ----------
+// Guardado no navegador (localStorage). A partida em andamento também fica salva,
+// assim recarregar a página não sorteia outro personagem nem gasta outra partida.
+
+const LIMITE_DIARIO = 3;
+const CHAVE_DIA = "animeIdle.dia";
+const CHAVE_RECORDE = "animeIdle.recorde";
+const CHAVE_ANIMES = "animeIdle.animes";
+
+let soloAnimes = null;
+try { soloAnimes = JSON.parse(localStorage.getItem(CHAVE_ANIMES)); } catch {}
+function renderSoloChips() {
+  montarChips($("soloAnimes"), soloAnimes, {
+    aoMudar: (novo) => {
+      soloAnimes = novo;
+      localStorage.setItem(CHAVE_ANIMES, JSON.stringify(novo));
+      renderSoloChips();
+    },
+  });
+}
+
+function hoje() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+function lerEstado() {
+  try {
+    const e = JSON.parse(localStorage.getItem(CHAVE_DIA));
+    if (e && e.data === hoje()) return e;
+  } catch {}
+  return { data: hoje(), jogadas: 0, atual: null };
+}
+
+function salvarEstado() {
+  try {
+    localStorage.setItem(CHAVE_DIA, JSON.stringify(estado));
+  } catch {}
+}
+
+let estado = lerEstado();
+
+// virou o dia com a página aberta? recomeça a contagem
+// (uma partida que estava em andamento continua e conta como a 1ª do novo dia)
+function conferirDia() {
+  if (estado.data === hoje()) return;
+  const emAndamento = estado.atual && !estado.atual.fim;
+  estado = { data: hoje(), jogadas: emAndamento ? 1 : 0, atual: estado.atual };
+  salvarEstado();
+}
+
+const partidasRestantes = () => Math.max(0, LIMITE_DIARIO - estado.jogadas);
+const soloEmAndamento = () => estado.atual && !estado.atual.fim && porId.has(estado.atual.alvo);
+
+function tempoAteAmanha() {
+  const agora = new Date();
+  const amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + 1);
+  const min = Math.ceil((amanha - agora) / 60000);
+  const h = Math.floor(min / 60);
+  return h ? `${h}h ${String(min % 60).padStart(2, "0")}min` : `${min}min`;
+}
+
+// Atualiza tudo que depende do limite: botão da tela inicial e botões do "Acertou!"
+function atualizarSolo() {
+  conferirDia();
+  const restantes = partidasRestantes();
+  const esgotado = restantes === 0;
+  const andamento = soloEmAndamento();
+
+  const info = $("partidasHoje");
+  info.innerHTML = `Partidas hoje <strong>${Math.min(estado.jogadas, LIMITE_DIARIO)}/${LIMITE_DIARIO}</strong>`;
+  info.classList.toggle("esgotado", esgotado);
+
+  const btn = $("btnSolo");
+  btn.disabled = esgotado && !andamento;
+  btn.innerHTML = andamento ? '<i class="fas fa-play"></i> Continuar partida'
+    : esgotado ? '<i class="fas fa-moon"></i> Volte amanhã' : '<i class="fas fa-play"></i> Jogar sozinho';
+  $("soloAviso").textContent = esgotado && !andamento ? `Você já jogou as ${LIMITE_DIARIO} partidas de hoje. Novas partidas em ${tempoAteAmanha()}.` : "";
+
+  const recorde = +localStorage.getItem(CHAVE_RECORDE);
+  $("soloRecorde").textContent = recorde ? `🏆 Seu recorde: ${fmtTempo(recorde)}` : "";
+
+  const novo = $("botaoNovoJogo");
+  novo.disabled = esgotado;
+  novo.textContent = esgotado ? "Volte amanhã" : `Jogar de novo (${restantes} restante${restantes === 1 ? "" : "s"})`;
+  const aviso = $("vitoriaLimite");
+  aviso.textContent = `Você já jogou as ${LIMITE_DIARIO} partidas de hoje. Novas partidas em ${tempoAteAmanha()}.`;
+  if (!$("vitoriaBotoes").classList.contains("escondido")) aviso.classList.toggle("escondido", !esgotado);
+}
+
+function jogarSolo() {
+  conferirDia();
+  if (!soloEmAndamento()) {
+    if (partidasRestantes() === 0) return atualizarSolo();
+    const pool = daPool(soloAnimes);
+    const p = pool[Math.floor(Math.random() * pool.length)];
+    estado.jogadas++;
+    estado.atual = { alvo: p.id, palpites: [], fim: false, inicio: Date.now() + 3000, animes: soloAnimes };
+    salvarEstado();
+  }
+  const a = estado.atual;
+  mostrar("jogo");
+  prepararTelaJogo({ solo: true });
+  iniciarRodada({
+    alvo: porId.get(a.alvo),
+    pool: daPool(a.animes),
+    inicio: a.inicio,
+    agora: Date.now,
+    palpitesSalvos: a.palpites.map((id) => porId.get(id)).filter(Boolean),
+    aoChutar: (p, n, acertou, tempo) => {
+      a.palpites.push(p.id);
+      if (acertou) { a.fim = true; a.tempo = tempo; }
+      salvarEstado();
+    },
+    aoAcertar: vitoriaSolo,
+  });
+  atualizarSolo();
+}
+
+function vitoriaSolo(n, tempo) {
+  const recorde = +localStorage.getItem(CHAVE_RECORDE);
+  const novoRecorde = !recorde || tempo < recorde;
+  if (novoRecorde) localStorage.setItem(CHAVE_RECORDE, Math.round(tempo));
+  mostrarVitoria({
+    imagem: alvo.imagem,
+    html: `Era <strong>${esc(alvo.nome)}</strong>! Você acertou em <strong>${n}</strong> ${n === 1 ? "tentativa" : "tentativas"} e <strong>${fmtTempo(tempo)}</strong>.` +
+      (novoRecorde ? " 🏆 Novo recorde!" : ` Seu recorde: ${fmtTempo(recorde)}.`),
+  });
+  atualizarSolo();
+}
+
+function voltarAoInicio() {
+  pararRodada();
+  mostrar("inicio");
+  atualizarSolo();
 }
 
 // ---------- Busca / autocomplete ----------
@@ -282,7 +471,7 @@ function mostrarSugestoes() {
   listaSugestoes.innerHTML = "";
   if (!termo || fimDeJogo) return;
 
-  const resultados = protagonistas
+  const resultados = poolBusca
     .filter((p) => !palpites.includes(p))
     .filter((p) => normalizar(p.nome).includes(termo))
     .sort((a, b) => normalizar(a.nome).indexOf(termo) - normalizar(b.nome).indexOf(termo));
@@ -321,10 +510,63 @@ document.addEventListener("click", (e) => {
   if (!e.target.closest(".busca")) listaSugestoes.innerHTML = "";
 });
 
-document.getElementById("botaoNovoJogo").addEventListener("click", novoJogo);
+// ---------- Multijogador ----------
+const online = iniciarOnline({
+  $, esc, fmtTempo, toast, confirmar, mostrar, porId, protagonistas, daPool, montarChips,
+  iniciarRodada, pararRodada, travarBusca, mostrarVitoria, prepararTelaJogo, voltarAoInicio,
+});
+
+// ---------- Botões ----------
+$("btnSolo").addEventListener("click", jogarSolo);
+$("botaoNovoJogo").addEventListener("click", jogarSolo);
+$("botaoMenu").addEventListener("click", voltarAoInicio);
+$("btnSairJogo").addEventListener("click", () => {
+  if (online.ativo) online.confirmarSaida();
+  else voltarAoInicio(); // a partida solo fica salva: dá para continuar depois
+});
+
+// ---------- Novidades ----------
+// A bolinha vermelha aparece até a pessoa abrir a lista depois da atualização mais recente.
+const CHAVE_NOVIDADES = "animeIdle.novidadesVistas";
+const ultimaNovidade = novidades[0]?.data || "";
+function fmtData(iso) {
+  const [a, m, d] = iso.split("-");
+  return `${d}/${m}/${a}`;
+}
+function abrirNovidades() {
+  // primeira visita: só a mais recente ganha a etiqueta "Novo"
+  const vista = localStorage.getItem(CHAVE_NOVIDADES) || novidades[1]?.data || "";
+  $("novidadesLista").innerHTML = novidades.map((n) => `
+    <article class="novidade">
+      <div class="novidade-topo">
+        <span class="novidade-data">${fmtData(n.data)}</span>
+        ${n.data > vista ? '<span class="novidade-tag">Novo</span>' : ""}
+      </div>
+      <h3>${esc(n.titulo)}</h3>
+      <ul>${n.itens.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
+    </article>`).join("");
+  $("modalNovidades").classList.remove("escondido");
+  $("novidadesLista").scrollTop = 0;
+  $("novidadesFechar").focus();
+  localStorage.setItem(CHAVE_NOVIDADES, ultimaNovidade);
+  $("pontoNovo").classList.add("escondido");
+}
+function fecharNovidades() {
+  if ($("modalNovidades").classList.contains("escondido")) return;
+  $("modalNovidades").classList.add("escondido");
+  $("btnNovidades").focus();
+}
+$("btnNovidades").addEventListener("click", abrirNovidades);
+$("novidadesFechar").addEventListener("click", fecharNovidades);
+$("modalNovidades").addEventListener("click", (e) => { if (e.target === e.currentTarget) fecharNovidades(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") fecharNovidades(); });
+$("pontoNovo").classList.toggle("escondido", !ultimaNovidade || (localStorage.getItem(CHAVE_NOVIDADES) || "") >= ultimaNovidade);
 
 montarCarrossel();
 montarCabecalho();
-if (!restaurarJogo()) novoJogo();
+renderSoloChips();
+mostrar("inicio");
+atualizarSolo();
+online.aoCarregar();
 // mantém o "novas partidas em..." em dia e libera o botão quando virar o dia
-setInterval(atualizarLimite, 30000);
+setInterval(atualizarSolo, 30000);
