@@ -33,7 +33,7 @@ export const novidades = [
     titulo: "+20 personagens de Dragon Ball",
     itens: [
       "Android 8, 13, 16, 17 e 18",
-      "Bulma, Chi Chi, Vovô Gohan, Puar, Chaos e Yajirobe",
+      "Bulma, Chi Chi, Vovô Gohan, Pual, Chaos e Yajirobe",
       "Mr. Satan, Videl, Pan e Uub",
       "Kaioh do Sul, Kaioh do Leste e Kaioh do Oeste",
       "Beerus e Whis",
