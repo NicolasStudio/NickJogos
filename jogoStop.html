@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Nicolas de Almeida Sousa">
+    <title>NickJogos - Stop!</title>
+    <link rel="icon" type="image/png" href="Img/ImagemStop/placaStop.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Patrick+Hand&family=Nunito:wght@600;800;900&display=swap">
+    <link rel="stylesheet" href="Css/header.css">
+    <link rel="stylesheet" href="Css/footer.css">
+    <link rel="stylesheet" href="Css/StylesStop/style.css">
+    <script src="Js/JsGeoChute/firebase-config.js"></script>
+    <script src="Js/JsStop/stop.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav class="navbar">
+                <a href="index.html" class="logo">
+                    <i class="fas fa-gamepad"></i>
+                    NickJogos
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="topo">
+            <h1 class="titulo"><img class="placa" src="Img/ImagemStop/placaStop.png" alt="STOP"><span class="exclamacao">!</span></h1>
+            <p class="subtitulo">Adedonha online: uma letra, várias categorias, quem for mais rápido grita STOP!</p>
+        </div>
+
+        <!-- ===== INÍCIO ===== -->
+        <section class="tela" id="tela-inicio">
+            <div class="cartao inicio">
+                <div class="inicio-bloco">
+                    <h2 class="cartao-titulo"><i class="fas fa-users"></i> Jogar com amigos</h2>
+                    <p class="cartao-texto">Crie uma sala e mande o convite, ou entre com o código que seu amigo passou.</p>
+                    <input type="text" class="campo" id="mpNome" maxlength="16" placeholder="Seu nome" autocomplete="off" aria-label="Seu nome">
+                    <button class="botao" id="btnCriar"><i class="fas fa-plus"></i> Criar sala</button>
+                    <div class="entrar-linha">
+                        <input type="text" class="campo codigo" id="mpCodigo" maxlength="5" placeholder="CÓDIGO" autocomplete="off" aria-label="Código da sala">
+                        <button class="botao sec" id="btnEntrar"><i class="fas fa-arrow-right"></i> Entrar</button>
+                    </div>
+                </div>
+
+                <div class="divisor"><span>como joga</span></div>
+
+                <div class="inicio-bloco regras">
+                    <ol>
+                        <li>Uma <b>letra</b> é sorteada para todos.</li>
+                        <li>Preencha cada categoria com uma palavra que <b>comece com essa letra</b>.</li>
+                        <li>Quem preencher tudo primeiro aperta <b>STOP!</b> e a rodada acaba para todo mundo.</li>
+                        <li>Todos <b>votam</b> nas respostas inválidas. Se a maioria votar contra, a resposta vale 0.</li>
+                        <li><b>10 pontos</b> para resposta única, <b>5</b> para repetida, <b>0</b> para vazia ou inválida.</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SALA ===== -->
+        <section class="tela escondido" id="tela-sala">
+            <div class="cartao sala">
+                <div class="sala-topo">
+                    <div>
+                        <small>Código da sala</small>
+                        <b class="sala-codigo" id="salaCodigo">-----</b>
+                    </div>
+                    <button class="botao sec mini" id="btnConvite"><i class="fas fa-link"></i> Copiar convite</button>
+                </div>
+
+                <h3 class="cartao-sub">Jogadores (<span id="salaQtd">0</span>)</h3>
+                <ul class="jogadores" id="salaJogadores"></ul>
+
+                <h3 class="cartao-sub">Categorias <small id="catQtd"></small></h3>
+                <div class="chips" id="salaCategorias"></div>
+                <div class="nova-cat" id="novaCatLinha">
+                    <input type="text" class="campo" id="novaCat" maxlength="20" placeholder="Criar categoria (ex.: Time de futebol)" autocomplete="off" aria-label="Nova categoria">
+                    <button class="botao sec mini" id="btnNovaCat"><i class="fas fa-plus"></i> Adicionar</button>
+                </div>
+
+                <div class="config-linha">
+                    <div>
+                        <h3 class="cartao-sub">Rodadas</h3>
+                        <div class="seg" id="salaRodadas">
+                            <button data-val="3">3</button>
+                            <button data-val="5">5</button>
+                            <button data-val="10">10</button>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="cartao-sub">Tempo máximo</h3>
+                        <div class="seg" id="salaTempo">
+                            <button data-val="60">1 min</button>
+                            <button data-val="120">2 min</button>
+                            <button data-val="180">3 min</button>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="sala-status" id="salaStatus"></p>
+                <div class="sala-acoes">
+                    <button class="botao" id="btnIniciar"><i class="fas fa-play"></i> Iniciar partida</button>
+                    <button class="botao sec" id="btnSairSala"><i class="fas fa-xmark"></i> Sair</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== ESCREVENDO ===== -->
+        <section class="tela escondido" id="tela-jogo">
+            <div class="placar-topo">
+                <div class="placar-info">
+                    <small>Rodada</small>
+                    <b id="rodadaTxt">1/5</b>
+                </div>
+                <div class="letra-box">
+                    <small>Letra</small>
+                    <b class="letra" id="letra">?</b>
+                </div>
+                <div class="placar-info">
+                    <small>Tempo</small>
+                    <b id="cronometro">2:00</b>
+                </div>
+            </div>
+
+            <ul class="progresso" id="progresso"></ul>
+
+            <div class="folha" id="folha"></div>
+
+            <div class="acoes-jogo">
+                <button class="btn-stop" id="btnStop" disabled aria-label="STOP!">STOP!</button>
+                <p class="dica" id="dicaStop">Preencha todas as categorias para poder apertar STOP.</p>
+                <button class="botao sec mini" id="btnSairJogo"><i class="fas fa-xmark"></i> Sair</button>
+            </div>
+        </section>
+
+        <!-- ===== VOTAÇÃO ===== -->
+        <section class="tela escondido" id="tela-votacao">
+            <div class="cartao votacao">
+                <p class="faixa" id="votoFaixa"></p>
+                <div class="voto-nav">
+                    <button class="botao sec mini" id="btnCatAnt" aria-label="Categoria anterior"><i class="fas fa-chevron-left"></i></button>
+                    <div class="voto-cat">
+                        <small id="votoCatNum">Categoria 1/8</small>
+                        <h2 id="votoCatNome">Nome</h2>
+                    </div>
+                    <button class="botao sec mini" id="btnCatProx" aria-label="Próxima categoria"><i class="fas fa-chevron-right"></i></button>
+                </div>
+                <div class="voto-pontos" id="votoPontos"></div>
+                <ul class="voto-lista" id="votoLista"></ul>
+                <p class="nota">Clique em <b>❌</b> nas respostas que não valem. Uma resposta é anulada se a <b>maioria</b> dos outros jogadores votar contra.</p>
+                <p class="sala-status" id="votoStatus"></p>
+                <div class="sala-acoes">
+                    <button class="botao" id="btnPronto"><i class="fas fa-check"></i> Terminei de votar</button>
+                    <button class="botao sec" id="btnEncerrarVoto"><i class="fas fa-forward"></i> Encerrar votação</button>
+                    <button class="botao sec" id="btnSairVoto"><i class="fas fa-xmark"></i> Sair</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== RESULTADO DA RODADA ===== -->
+        <section class="tela escondido" id="tela-resultado">
+            <div class="cartao resultado">
+                <h2 class="resultado-titulo" id="resTitulo">Rodada 1</h2>
+                <p class="faixa" id="resFaixa"></p>
+                <div class="tabela-wrapper">
+                    <table class="tabela-res" id="resTabela"></table>
+                </div>
+                <p class="sala-status" id="resStatus"></p>
+                <div class="sala-acoes">
+                    <button class="botao" id="btnProxima"><i class="fas fa-forward"></i> Próxima rodada</button>
+                    <button class="botao sec" id="btnSairResultado"><i class="fas fa-xmark"></i> Sair</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== PLACAR FINAL ===== -->
+        <section class="tela escondido" id="tela-final">
+            <div class="cartao resultado">
+                <h2 class="resultado-titulo">Fim de jogo!</h2>
+                <p class="campeao" id="finalCampeao"></p>
+                <div class="tabela-wrapper">
+                    <table class="tabela-final">
+                        <thead>
+                            <tr><th>#</th><th>Jogador</th><th title="Respostas únicas (10 pontos)">Únicas</th><th title="Vezes que apertou STOP">STOPs</th><th>Pontos</th></tr>
+                        </thead>
+                        <tbody id="finalLinhas"></tbody>
+                    </table>
+                </div>
+                <p class="sala-status" id="finalStatus"></p>
+                <div class="sala-acoes">
+                    <button class="botao" id="btnVoltarSala"><i class="fas fa-rotate-left"></i> Voltar à sala</button>
+                    <button class="botao sec" id="btnSairFinal"><i class="fas fa-xmark"></i> Sair</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Sorteio da letra antes de cada rodada -->
+    <div class="sorteio escondido" id="sorteio">
+        <small>A letra é…</small>
+        <b id="sorteioLetra">A</b>
+    </div>
+    <!-- "STOP!" gigante quando alguém aperta -->
+    <div class="stop-flash escondido" id="stopFlash"><span>STOP!</span><small id="stopQuem"></small></div>
+    <div class="toast" id="toast"></div>
+
+    <!-- Confirmação no estilo do jogo -->
+    <div class="modal escondido" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+      <div class="modal-caixa cartao">
+        <div class="modal-icone" id="modalIcone">🚪</div>
+        <h2 class="cartao-titulo" id="modalTitulo"></h2>
+        <p class="modal-texto" id="modalTexto"></p>
+        <div class="modal-botoes">
+          <button class="botao sec" id="modalCancelar"></button>
+          <button class="botao" id="modalOk"></button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="game-footer">
+        <div class="footer-content">
+            <p>© 2026 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
+            <p>Projeto acadêmico sem fins lucrativos</p>
+        </div>
+    </footer>
+</body>
+</html>
