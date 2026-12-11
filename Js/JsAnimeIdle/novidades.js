@@ -10,6 +10,19 @@
 
 export const novidades = [
   {
+    data: "2026-12-11",
+    titulo: "+44 personagens de One Piece",
+    itens: [
+      "Supernovas: Trafalgar Law, Eustass Kid, Killer, Basil Hawkins, Bepo e Caribou",
+      "Wano e Zou: Kaido, Kozuki Oden, Kozuki Momonosuke, Kin'emon, Carrot, Duke Dogstorm, Cat Viper, Miyagi e Tristan",
+      "Família Vinsmoke: Judge, Reiju, Ichiji, Niji e Yonji",
+      "Crocodile, Nefertari Vivi, Karoo, Laboon, Arlong, Doctor Kureha, Kuina e Smoker",
+      "Rob Lucci, Hattori, Kaku, Bartholomew Kuma, Gecko Moria, Caesar Clown, Charlotte Brûlée e Sengoku",
+      "Marco, Emporio Ivankov, Lucky Roux, Van Auger, Bartolomeo e Leo",
+      "E os navios: Going Merry e Thousand Sunny",
+    ],
+  },
+  {
     data: "2026-12-10",
     titulo: "+8 personagens de Pokémon",
     itens: [
