@@ -59,6 +59,10 @@ function abrirJogoGeoChute(){
     window.location.href = "jogoGeoChute.html";
 }
 
+function abrirJogoStop(){
+    window.location.href = "jogoStop.html";
+}
+
 // Estado atual dos filtros (categoria + busca)
 let categoriaAtual = 'Todos';
 let termoBusca = '';
@@ -132,7 +136,7 @@ function filtrarJogosPorCategoria(categoria) {
             if (titulo === 'Head Soccer') {
                 // Head Soccer pertence a Esportes E Multiplayer
                 pertenceACategoria = (categoria === 'Esportes' || categoria === 'Multiplayer');
-            } else if (titulo === 'GeoChute') {
+            } else if (titulo === 'GeoChute' || titulo === 'Anime Idle' || titulo === 'Stop!') {
                 // GeoChute pertence a Puzzle E Multiplayer (dá para jogar sozinho ou online)
                 pertenceACategoria = (categoria === 'Puzzle' || categoria === 'Multiplayer');
             } else if (titulo === 'Eternal Adventure') {
