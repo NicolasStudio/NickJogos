@@ -136,7 +136,7 @@ function filtrarJogosPorCategoria(categoria) {
             if (titulo === 'Head Soccer') {
                 // Head Soccer pertence a Esportes E Multiplayer
                 pertenceACategoria = (categoria === 'Esportes' || categoria === 'Multiplayer');
-            } else if (titulo === 'GeoChute' || titulo === 'Anime Idle' || titulo === 'Stop!') {
+            } else if (titulo === 'GeoChute' || titulo === 'Quem sou eu? Anime' || titulo === 'Stop!') {
                 // GeoChute pertence a Puzzle E Multiplayer (dá para jogar sozinho ou online)
                 pertenceACategoria = (categoria === 'Puzzle' || categoria === 'Multiplayer');
             } else if (titulo === 'Eternal Adventure') {

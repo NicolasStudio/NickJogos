@@ -101,7 +101,7 @@ export function iniciarOnline(api) {
     await initFirebase();
     const r = (await db.ref("rooms/" + c).once("value")).val();
     if (!r) throw new Error("Sala não encontrada. Confira o código.");
-    if (r.jogo !== JOGO) throw new Error("Esse código não é de uma sala do Anime Idle.");
+    if (r.jogo !== JOGO) throw new Error("Esse código não é de uma sala do Quem sou eu? Anime.");
     if (r.status !== "lobby") throw new Error("Essa partida já começou. Espere ela acabar e tente de novo.");
     code = c; ref = db.ref("rooms/" + c); room = r;
     const me = ref.child("players/" + pid);
