@@ -1,4 +1,4 @@
-// Novidades do Anime Idle (aparecem no botão "Novidades" do topo).
+// Novidades do Quem sou eu? Anime (antigo Anime Idle) (aparecem no botão "Novidades" do topo).
 //
 // Para registrar uma atualização, adicione um bloco NO TOPO da lista:
 //   {
@@ -9,6 +9,15 @@
 // Quem ainda não viu a atualização mais recente vê uma bolinha vermelha no botão.
 
 export const novidades = [
+  {
+    data: "2026-12-15",
+    titulo: "Nome novo: Quem sou eu? Anime",
+    itens: [
+      "O Anime Idle mudou de nome: agora é Quem sou eu? Anime! Seu recorde e suas partidas continuam salvos",
+      "+1 de Demon Slayer: Kyojuro Rengoku, o Hashira das Chamas",
+      "Imagens de 25 personagens voltaram ao original, sem o rosto cortado",
+    ],
+  },
   {
     data: "2026-12-15",
     titulo: "My Hero Academy (anime novo!), +25 de Naruto e mais",
