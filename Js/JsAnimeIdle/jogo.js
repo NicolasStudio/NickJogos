@@ -338,8 +338,12 @@ const CHAVE_ANIMES = "animeIdle.animes";
 
 let soloAnimes = null;
 try { soloAnimes = JSON.parse(localStorage.getItem(CHAVE_ANIMES)); } catch {}
+// Com uma partida em andamento, os chips mostram os animes DELA e ficam travados:
+// "Continuar partida" retoma a mesma partida, então trocar de anime ali não teria efeito.
 function renderSoloChips() {
-  montarChips($("soloAnimes"), soloAnimes, {
+  const andamento = soloEmAndamento();
+  montarChips($("soloAnimes"), andamento ? estado.atual.animes : soloAnimes, {
+    somenteLeitura: andamento,
     aoMudar: (novo) => {
       soloAnimes = novo;
       localStorage.setItem(CHAVE_ANIMES, JSON.stringify(novo));
@@ -404,7 +408,9 @@ function atualizarSolo() {
   btn.disabled = esgotado && !andamento;
   btn.innerHTML = andamento ? '<i class="fas fa-play"></i> Continuar partida'
     : esgotado ? '<i class="fas fa-moon"></i> Volte amanhã' : '<i class="fas fa-play"></i> Jogar sozinho';
-  $("soloAviso").textContent = esgotado && !andamento ? `Você já jogou as ${LIMITE_DIARIO} partidas de hoje. Novas partidas em ${tempoAteAmanha()}.` : "";
+  $("soloAviso").textContent = andamento ? "Termine a partida em andamento para trocar de anime."
+    : esgotado ? `Você já jogou as ${LIMITE_DIARIO} partidas de hoje. Novas partidas em ${tempoAteAmanha()}.` : "";
+  renderSoloChips();
 
   const recorde = +localStorage.getItem(CHAVE_RECORDE);
   $("soloRecorde").textContent = recorde ? `🏆 Seu recorde: ${fmtTempo(recorde)}` : "";
@@ -473,8 +479,8 @@ function mostrarSugestoes() {
 
   const resultados = poolBusca
     .filter((p) => !palpites.includes(p))
-    .filter((p) => normalizar(p.nome).includes(termo))
-    .sort((a, b) => normalizar(a.nome).indexOf(termo) - normalizar(b.nome).indexOf(termo));
+    .filter((p) => normalizar(p.nome).startsWith(termo)) // só nomes que COMEÇAM com o que foi digitado
+    .sort((a, b) => normalizar(a.nome).localeCompare(normalizar(b.nome)));
 
   resultados.forEach((p, i) => {
     const li = document.createElement("li");
