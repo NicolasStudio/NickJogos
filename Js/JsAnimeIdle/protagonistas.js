@@ -4449,6 +4449,21 @@ const protagonistas = [
     vilao: "Não",
     redimido: "Não",
   },
+  {
+    id: 307,
+    nome: "Kyojuro Rengoku",
+    imagem: "Img/ImagemAnimeIdle/Personagens/demonSlayer/Kyojuro Rengoku.png",
+
+    anime: "Demon Slayer",
+    tipoAnime: "Shonen",
+    genero: "Homem",
+    anoEstreia: 2019,
+    corPrincipal: "Amarelo",
+    usaFerramentraPrincipal: "Katana",
+    energia: "Respiração",
+    vilao: "Não",
+    redimido: "Não",
+  },
 ];
 
 export default protagonistas;
