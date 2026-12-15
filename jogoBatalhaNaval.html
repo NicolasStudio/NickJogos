@@ -38,6 +38,32 @@
             <!-- Grade do jogo aqui -->
         </div><br><br>
 
+        <!-- Modal de fim de jogo -->
+        <div class="modal-fundo escondido" id="modalFim">
+            <div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="modalTitulo" aria-describedby="modalTexto">
+                <i class="modal-icone fa-solid fa-trophy" id="modalIcone" aria-hidden="true"></i>
+                <p class="modal-resultado" id="modalResultado">Vitória</p>
+                <h2 class="modal-titulo" id="modalTitulo"></h2>
+                <div class="modal-estrelas" id="modalEstrelas" role="img"></div>
+                <p class="modal-texto" id="modalTexto"></p>
+
+                <div class="modal-stats">
+                    <div><span>Pontos</span><strong id="modalPontos">0</strong></div>
+                    <div><span>Navios</span><strong id="modalNavios">0</strong></div>
+                    <div><span>Bombas</span><strong id="modalBombas">0</strong></div>
+                </div>
+
+                <div class="modal-botoes">
+                    <button type="button" class="modal-btn principal" id="btnJogarNovamente">
+                        <i class="fa-solid fa-rotate-right"></i> Jogar de novo
+                    </button>
+                    <a class="modal-btn" href="index.html">
+                        <i class="fa-solid fa-house"></i> Início
+                    </a>
+                </div>
+            </div>
+        </div>
+
         <footer class="game-footer">
             <div class="footer-content">
                 <p>© 2022 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
