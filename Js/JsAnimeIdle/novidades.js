@@ -10,6 +10,21 @@
 
 export const novidades = [
   {
+    data: "2026-12-15",
+    titulo: "My Hero Academy (anime novo!), +25 de Naruto e mais",
+    itens: [
+      "My Hero Academy chegou com os professores da U.A.: All Might, Eraser Head, Present Mic, Nezu, Midnight, Cementoss, Ectoplasm, Snipe, Power Loader, Gran Torino e Vlad King",
+      "Os quatro Raikages e Darui",
+      "Itachi Uchiha, Deidara, Nagato e Juugo",
+      "Clã Hyuga: Hiashi, Hizashi e Hanabi",
+      "Ino-Shika-Cho: Shikaku Nara, Inoichi Yamanaka e Chouza Akimichi",
+      "Iruka Umino, Anko Mitarashi, Genma Shiranui, Fugaku Uchiha, Fuu Yamanaka e Akamaru",
+      "Sapos do Monte Myoboku: Gamakichi, Gamatatsu, Fukasaku e Gamamaru",
+      "One Piece: Batman, Gifter dos Piratas das Feras",
+      "Demon Slayer: Mitsuri Kanroji, a Hashira do Amor",
+    ],
+  },
+  {
     data: "2026-12-11",
     titulo: "+44 personagens de One Piece",
     itens: [
