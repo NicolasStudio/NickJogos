@@ -23,6 +23,33 @@
     return a;
   };
 
+  // ---------- Locais já vistos (para não repetir entre partidas) ----------
+  // Guarda, por modo, os nomes dos locais que já apareceram neste navegador.
+  // Os não vistos saem primeiro; quando todos já foram vistos, começa um ciclo novo.
+  const chaveVistos = (id) => "geochute.vistos." + id;
+  function lerVistos(id) {
+    try { return new Set(JSON.parse(localStorage.getItem(chaveVistos(id))) || []); } catch { return new Set(); }
+  }
+  function marcarVisto(m, loc) {
+    const vistos = lerVistos(m.id);
+    if (vistos.size >= m.locais.length) vistos.clear(); // viu todos: recomeça o ciclo
+    vistos.add(loc[2]);
+    try { localStorage.setItem(chaveVistos(m.id), JSON.stringify([...vistos])); } catch {}
+  }
+  // Lista embaralhada com os NÃO vistos no fim (o jogo tira do fim com pop())
+  function ordenarPorVistos(m, locais = m.locais) {
+    const vistos = lerVistos(m.id);
+    const novos = locais.filter((l) => !vistos.has(l[2]));
+    if (!novos.length) return shuffle(locais);
+    return [...shuffle(locais.filter((l) => vistos.has(l[2]))), ...shuffle(novos)];
+  }
+  // Para o multijogador: os n próximos locais, priorizando os não vistos, já marcados como vistos
+  function sortearLocais(m, n) {
+    const escolhidos = ordenarPorVistos(m).reverse().slice(0, n);
+    escolhidos.forEach((l) => marcarVisto(m, l));
+    return escolhidos;
+  }
+
   function haversine(lat1, lon1, lat2, lon2) {
     const R = 6371, toRad = (d) => (d * Math.PI) / 180;
     const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
@@ -172,7 +199,7 @@
 
   // ---------- Fluxo do jogo ----------
   function startGame() {
-    const pool = shuffle(mode().locais);
+    const pool = ordenarPorVistos(mode());
     state = { pool, round: 0, score: 0, history: [], current: null, guess: null };
     $("hud-timer-box").classList.toggle("hidden", !settings.time);
     $("hud-mode").textContent = mode().nome;
@@ -197,9 +224,11 @@
       const used = new Set(state.history.map((r) => r.name));
       if (state.current) used.add(state.current[2]);
       const fresh = mode().locais.filter((l) => !used.has(l[2]));
-      state.pool = shuffle(fresh.length ? fresh : mode().locais);
+      state.pool = ordenarPorVistos(mode(), fresh.length ? fresh : mode().locais);
     }
-    return state.pool.pop();
+    const loc = state.pool.pop();
+    marcarVisto(mode(), loc);
+    return loc;
   }
 
   let lastPano = null;
@@ -424,7 +453,7 @@
 
   // ---------- Ferramentas compartilhadas com o multiplayer.js ----------
   const WA = (window.WA = {
-    $, esc, dicaAttr, MODES, MAX_POINTS, shuffle, haversine, pointsFor, scoreFor, fmtDist, fmtNum, fmtTime,
+    $, esc, dicaAttr, MODES, MAX_POINTS, shuffle, sortearLocais, haversine, pointsFor, scoreFor, fmtDist, fmtNum, fmtTime,
     makeMap, show, animateNumber, realIcon, playerIcon, loadPano, ensureGuessMap,
     clearPano: () => { $("pano").src = "about:blank"; },
     mp: null, // preenchido pelo multiplayer.js
