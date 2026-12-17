@@ -142,21 +142,17 @@
         <section class="tela escondido" id="tela-votacao">
             <div class="cartao votacao">
                 <p class="faixa" id="votoFaixa"></p>
-                <div class="voto-nav">
-                    <button class="botao sec mini" id="btnCatAnt" aria-label="Categoria anterior"><i class="fas fa-chevron-left"></i></button>
-                    <div class="voto-cat">
-                        <small id="votoCatNum">Categoria 1/8</small>
-                        <h2 id="votoCatNome">Nome</h2>
-                    </div>
-                    <button class="botao sec mini" id="btnCatProx" aria-label="Próxima categoria"><i class="fas fa-chevron-right"></i></button>
+                <div class="voto-cat">
+                    <small id="votoCatNum">Categoria 1/8</small>
+                    <h2 id="votoCatNome" aria-live="polite">Nome</h2>
                 </div>
                 <div class="voto-pontos" id="votoPontos"></div>
                 <ul class="voto-lista" id="votoLista"></ul>
-                <p class="nota">Clique em <b>❌</b> nas respostas que não valem. Uma resposta é anulada se a <b>maioria</b> dos outros jogadores votar contra.</p>
+                <p class="nota">Todo mundo vota a <b>mesma categoria</b> junto. Clique em <b>❌</b> nas respostas que não valem (anula se a <b>maioria</b> dos outros votar contra) e em <b>Pronto</b> para ir à próxima.</p>
                 <p class="sala-status" id="votoStatus"></p>
                 <div class="sala-acoes">
-                    <button class="botao" id="btnPronto"><i class="fas fa-check"></i> Terminei de votar</button>
-                    <button class="botao sec" id="btnEncerrarVoto"><i class="fas fa-forward"></i> Encerrar votação</button>
+                    <button class="botao" id="btnPronto"><i class="fas fa-check"></i> Pronto, próxima categoria</button>
+                    <button class="botao sec" id="btnEncerrarVoto"><i class="fas fa-forward"></i> Avançar categoria</button>
                     <button class="botao sec" id="btnSairVoto"><i class="fas fa-xmark"></i> Sair</button>
                 </div>
             </div>
