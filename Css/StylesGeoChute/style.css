@@ -439,6 +439,15 @@ kbd {
 .bench:empty { display: none; }
 .lobby-settings { display: flex; flex-direction: column; gap: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
 .lobby-settings .seg { flex-wrap: wrap; }
+/* Tipo de jogo na sala: grade de 3 colunas (6 modos = 3 em cima e 3 embaixo) */
+.lobby-settings .seg[data-mp="mode"] { display: grid; grid-template-columns: repeat(3, 1fr); }
+.lobby-settings .seg[data-mp="mode"] button {
+  min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px;
+  white-space: normal; line-height: 1.15; padding: 9px 8px;
+}
+@media (max-width: 420px) {
+  .lobby-settings .seg[data-mp="mode"] { grid-template-columns: repeat(2, 1fr); } /* celular estreito: 2 x 3 */
+}
 .lobby-settings.readonly .seg { pointer-events: none; opacity: .65; }
 .lobby-actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
 .lobby-actions .btn-primary.hidden + .btn { grid-column: 1 / -1; }
