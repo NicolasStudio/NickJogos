@@ -63,6 +63,10 @@ function abrirJogoStop(){
     window.location.href = "jogoStop.html";
 }
 
+function abrirJogoPintandoO7(){
+    window.location.href = "jogoPintandoO7.html";
+}
+
 // Estado atual dos filtros (categoria + busca)
 let categoriaAtual = 'Todos';
 let termoBusca = '';
