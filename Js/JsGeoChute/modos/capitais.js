@@ -103,5 +103,18 @@
     [-25.2637, -57.5759, "Assunção, Paraguai"],
     [-16.4897, -68.1193, "La Paz, Bolívia"],
     [10.4806, -66.9036, "Caracas, Venezuela"],
+    // --- adicionados em dez/2026 (Street View conferido) ---
+    [42.4304, 19.2594, "Podgorica, Montenegro"],
+    [43.8563, 18.4131, "Sarajevo, Bósnia e Herzegovina"],
+    [41.9981, 21.4254, "Skopje, Macedônia do Norte"],
+    [43.7384, 7.4246, "Mônaco, Mônaco"],
+    [42.5063, 1.5218, "Andorra-a-Velha, Andorra"],
+    [33.8938, 35.5018, "Beirute, Líbano"],
+    [35.8974, 14.5146, "Valeta, Malta"],
+    [35.1841, 33.3823, "Nicósia, Chipre"],
+    [41.3290, 19.8202, "Tirana, Albânia"],
+    [41.7166, 44.8271, "Tbilisi, Geórgia"],
+    [1.2849, 103.8607, "Singapura, Singapura"],
+    [17.9742, 102.6331, "Vientiane, Laos"],
   ],
 });
