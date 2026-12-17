@@ -10,11 +10,15 @@
 //    status    : "lobby" | "game"
 //    settings  : { rodadas, tempo, categorias: [...], custom: [...] }
 //    players   : { id: { name, at } }             (some sozinho quando o jogador cai)
-//    game      : { roster, categorias, letras, total, rodada, fase, inicio, fimEm,
+//    game      : { roster, categorias, letras, total, rodada, fase, inicio, fimEm, catVoto,
 //                  stop: { por, em }, pontos: { id: n }, resultados: { rodada: {...} } }
 //    respostas : { rodada: { id: { c0: "...", c1: "..." } } }
 //    votos     : { rodada: { idAutor: { c0: { idVotante: true } } } }   (true = inválida)
-//    prontos   : { rodada: { id: true } }          (terminou de votar)
+//    prontos   : { rodada: { c0: { id: true } } }  (terminou de votar naquela categoria)
+//
+//  Votação sincronizada: a sala inteira vota UMA categoria por vez (game.catVoto).
+//  Quando todos ficam prontos (ou o host avança), o host passa para a próxima;
+//  depois da última, fecha a votação e calcula os pontos.
 //
 //  Fases da rodada: "escrevendo" → "votando" → "resultado" (→ "final").
 //  O host é quem "apita": fecha a escrita (STOP ou tempo), fecha a votação,
@@ -294,7 +298,7 @@
       if (viewKey !== key) montarFolha(g);
       atualizarEscrita(g);
     } else if (g.fase === "votando") {
-      if (viewKey !== key) { travar(); catVoto = 0; mostrar("votacao"); }
+      if (viewKey !== key) { travar(); catVoto = -1; mostrar("votacao"); }
       renderVotacao(g);
     } else if (g.fase === "resultado") {
       if (viewKey !== key) mostrar("resultado");
@@ -474,21 +478,29 @@
   // ----- Votação -----
   function renderVotacao(g) {
     const r = g.rodada, n = g.categorias.length;
-    catVoto = Math.min(Math.max(catVoto, 0), n - 1);
-    const i = catVoto, calc = calcularRodada(g, r);
+    const i = Math.min(Math.max(g.catVoto || 0, 0), n - 1), calc = calcularRodada(g, r);
+    if (i !== catVoto) { // a sala passou para outra categoria: anima o título
+      catVoto = i;
+      const h = $("votoCatNome");
+      h.classList.remove("trocou"); void h.offsetWidth; h.classList.add("trocou");
+    }
     $("votoFaixa").innerHTML = faixaRodada(g, r);
     $("votoCatNum").textContent = `Categoria ${i + 1}/${n}`;
     $("votoCatNome").textContent = g.categorias[i];
-    $("btnCatAnt").disabled = i === 0;
-    $("btnCatProx").disabled = i === n - 1;
+    // bolinhas só mostram o andamento: feitas, a atual e as que faltam
     $("votoPontos").innerHTML = g.categorias.map((c, k) =>
-      `<button class="ponto ${k === i ? "on" : ""}" data-cat="${k}" title="${esc(c)}">${k + 1}</button>`).join("");
+      `<span class="ponto ${k === i ? "on" : k < i ? "feito" : ""}" title="${esc(c)}">${k < i ? '<i class="fas fa-check"></i>' : k + 1}</span>`).join("");
 
+    const prontos = prontosDaCategoria(r, i), ultima = i === n - 1, at = ativos(g);
+    // selo ao lado do nome: quem já confirmou a categoria e quem ainda está votando
+    const selo = (id) => !at.includes(id) ? ""
+      : prontos[id] ? '<span class="selo pronto" title="Já confirmou esta categoria"><i class="fas fa-check"></i> pronto</span>'
+      : '<span class="selo votando" title="Ainda está votando"><i class="fas fa-hourglass-half"></i> votando</span>';
     $("votoLista").innerHTML = Object.keys(g.roster).map((id) => {
       const txt = resp(r, id, i), s = calc[id].s[i], v = votosContra(g, r, id, i);
       const podeVotar = id !== pid && (s === "unica" || s === "repetida" || s === "anulada");
       return `<li class="st-${s} ${id === pid ? "eu" : ""}">
-        <span class="quem">${nomeDe(id)}${id === pid ? " <small>(você)</small>" : ""}</span>
+        <span class="quem"><span class="nome">${nomeDe(id)}${id === pid ? " <small>(você)</small>" : ""}</span>${selo(id)}</span>
         <span class="resp">${txt ? esc(txt) : "<em>em branco</em>"}</span>
         <span class="info" title="${DICA[s]}">${s === "letra" ? `não começa com ${esc(letraDe(g))}` : s === "anulada" ? "anulada" : ""}</span>
         ${podeVotar || (s !== "vazia" && s !== "letra") ? `<span class="contra" title="Votos contra">${v.contra ? `❌ ${v.contra}/${v.eleitores}` : ""}</span>` : '<span class="contra"></span>'}
@@ -497,33 +509,33 @@
       </li>`;
     }).join("");
 
-    const prontos = (room.prontos && room.prontos[r]) || {};
-    const at = ativos(g), feitos = at.filter((id) => prontos[id]).length, eu = !!prontos[pid];
-    $("btnPronto").innerHTML = eu ? '<i class="fas fa-rotate-left"></i> Voltar a votar' : '<i class="fas fa-check"></i> Terminei de votar';
+    const faltam = at.filter((id) => !prontos[id]), eu = !!prontos[pid];
+    $("btnPronto").innerHTML = eu ? '<i class="fas fa-rotate-left"></i> Voltar a votar'
+      : `<i class="fas fa-check"></i> ${ultima ? "Pronto, ver resultado" : "Pronto, próxima categoria"}`;
     $("btnPronto").classList.toggle("sec", eu);
     $("btnEncerrarVoto").classList.toggle("escondido", !isHost());
-    $("votoStatus").textContent = `Terminaram de votar: ${feitos}/${at.length}` + (eu ? " · aguardando os outros…" : "");
+    $("btnEncerrarVoto").innerHTML = ultima ? '<i class="fas fa-forward"></i> Encerrar votação' : '<i class="fas fa-forward"></i> Avançar categoria';
+    $("votoStatus").textContent = `Prontos: ${at.length - faltam.length}/${at.length}` +
+      (faltam.length ? ` · Faltam: ${faltam.map((id) => nomeDe(id)).join(", ")}` : "");
   }
 
   function votar(autor) {
     const g = room && room.game;
     if (!g || g.fase !== "votando" || autor === pid) return;
-    const caminho = `votos/${g.rodada}/${autor}/c${catVoto}/${pid}`;
-    ref.child(caminho).set(votosContra(g, g.rodada, autor, catVoto).meu ? null : true);
+    const i = g.catVoto || 0;
+    const caminho = `votos/${g.rodada}/${autor}/c${i}/${pid}`;
+    ref.child(caminho).set(votosContra(g, g.rodada, autor, i).meu ? null : true);
   }
 
-  function irCategoria(k) {
-    const g = room && room.game;
-    if (!g || g.fase !== "votando") return;
-    catVoto = Math.min(Math.max(k, 0), g.categorias.length - 1);
-    renderVotacao(g);
+  function prontosDaCategoria(r, i) {
+    return (room.prontos && room.prontos[r] && room.prontos[r]["c" + i]) || {};
   }
 
   function alternarPronto() {
     const g = room && room.game;
     if (!g || g.fase !== "votando") return;
-    const eu = !!(room.prontos && room.prontos[g.rodada] && room.prontos[g.rodada][pid]);
-    ref.child(`prontos/${g.rodada}/${pid}`).set(eu ? null : true);
+    const i = g.catVoto || 0, eu = !!prontosDaCategoria(g.rodada, i)[pid];
+    ref.child(`prontos/${g.rodada}/c${i}/${pid}`).set(eu ? null : true);
   }
 
   // ---------- Host: fecha escrita, fecha votação, avança ----------
@@ -535,14 +547,23 @@
     if (apitado === chave) return;
     if (g.fase === "escrevendo") {
       const fim = g.stop ? Math.min(g.stop.em, g.fimEm) + TOLERANCIA_MS : g.fimEm + TOLERANCIA_MS;
-      if (agora() >= fim) { apitado = chave; ref.child("game").update({ fase: "votando" }); }
+      if (agora() >= fim) { apitado = chave; ref.child("game").update({ fase: "votando", catVoto: 0 }); }
     } else if (g.fase === "votando") {
-      const prontos = (room.prontos && room.prontos[g.rodada]) || {};
+      const prontos = prontosDaCategoria(g.rodada, g.catVoto || 0);
       const at = ativos(g);
-      if (at.length && at.every((id) => prontos[id])) fecharVotacao(g);
+      if (at.length && at.every((id) => prontos[id])) avancarCategoria(g);
     }
   }
   setInterval(hostConferir, 500);
+
+  // Próxima categoria para a sala toda; depois da última, fecha a votação
+  function avancarCategoria(g) {
+    const i = g.catVoto || 0, chave = `votando-${g.rodada}-c${i}`;
+    if (apitado === chave) return;
+    apitado = chave;
+    if (i >= g.categorias.length - 1) return fecharVotacao(g);
+    ref.child("game").update({ catVoto: i + 1 });
+  }
 
   function fecharVotacao(g) {
     const chave = `votando-${g.rodada}`;
@@ -667,22 +688,16 @@
   $("btnStop").addEventListener("click", apertarStop);
 
   $("votoLista").addEventListener("click", (e) => { const b = e.target.closest("[data-autor]"); if (b) votar(b.dataset.autor); });
-  $("votoPontos").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (b) irCategoria(+b.dataset.cat); });
-  $("btnCatAnt").addEventListener("click", () => irCategoria(catVoto - 1));
-  $("btnCatProx").addEventListener("click", () => irCategoria(catVoto + 1));
   $("btnPronto").addEventListener("click", alternarPronto);
   $("btnEncerrarVoto").addEventListener("click", async () => {
-    const sim = await confirmar({
-      icone: "⏹️", titulo: "Encerrar a votação?",
-      texto: "Os pontos serão calculados com os votos dados até agora.",
-      ok: "Encerrar", cancelar: "Voltar",
-    });
-    if (sim && room && room.game && room.game.fase === "votando") fecharVotacao(room.game);
-  });
-  document.addEventListener("keydown", (e) => {
-    if (!room || !room.game || room.game.fase !== "votando" || e.target.matches("input") || !$("modal").classList.contains("escondido")) return;
-    if (e.key === "ArrowLeft") irCategoria(catVoto - 1);
-    if (e.key === "ArrowRight") irCategoria(catVoto + 1);
+    const g = room && room.game;
+    if (!g || g.fase !== "votando") return;
+    const i = g.catVoto || 0, ultima = i >= g.categorias.length - 1;
+    const sim = await confirmar(ultima
+      ? { icone: "⏹️", titulo: "Encerrar a votação?", texto: "Os pontos serão calculados com os votos dados até agora.", ok: "Encerrar", cancelar: "Voltar" }
+      : { icone: "⏭️", titulo: `Avançar para "${g.categorias[i + 1]}"?`, texto: "A sala inteira vai para a próxima categoria, mesmo sem todos estarem prontos.", ok: "Avançar", cancelar: "Voltar" });
+    const agoraG = room && room.game;
+    if (sim && agoraG && agoraG.fase === "votando" && (agoraG.catVoto || 0) === i) avancarCategoria(agoraG);
   });
 
   $("btnProxima").addEventListener("click", proxima);
