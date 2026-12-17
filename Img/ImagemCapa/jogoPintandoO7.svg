@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 672" width="1200" height="672">
+  <defs>
+    <pattern id="pontos" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="14" cy="14" r="2.2" fill="#ffffff" fill-opacity="0.08"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="672" fill="#22264b"/>
+  <rect width="1200" height="672" fill="url(#pontos)"/>
+
+  <!-- quadro com um desenho ao vivo -->
+  <g transform="translate(70 70) rotate(-2)">
+    <rect x="10" y="10" width="640" height="480" rx="22" fill="#1b1f3b"/>
+    <rect x="0" y="0" width="640" height="480" rx="22" fill="#ffffff" stroke="#1b1f3b" stroke-width="8"/>
+    <!-- sol -->
+    <circle cx="510" cy="110" r="52" fill="#ffd166" stroke="#1b1f3b" stroke-width="7"/>
+    <g stroke="#f4a261" stroke-width="9" stroke-linecap="round">
+      <line x1="510" y1="28" x2="510" y2="6"/><line x1="592" y1="110" x2="616" y2="110"/>
+      <line x1="568" y1="52" x2="586" y2="34"/><line x1="568" y1="168" x2="586" y2="186"/>
+      <line x1="428" y1="110" x2="404" y2="110"/><line x1="452" y1="52" x2="434" y2="34"/>
+    </g>
+    <!-- casinha -->
+    <path d="M120 420 V270 L230 180 L340 270 V420 Z" fill="#ff70a6" stroke="#1b1f3b" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M100 285 L230 170 L360 285" fill="none" stroke="#e63946" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="200" y="330" width="60" height="90" fill="#8b5a2b" stroke="#1b1f3b" stroke-width="7"/>
+    <rect x="145" y="290" width="40" height="40" fill="#4cc9f0" stroke="#1b1f3b" stroke-width="6"/>
+    <!-- chão rabiscado -->
+    <path d="M30 425 C120 405 190 440 280 420 S460 400 610 425" fill="none" stroke="#2e9d57" stroke-width="14" stroke-linecap="round"/>
+    <!-- traço sendo feito agora -->
+    <path d="M410 330 C440 300 470 360 500 320 S560 300 575 345" fill="none" stroke="#1d4ed8" stroke-width="10" stroke-linecap="round"/>
+    <!-- lápis -->
+    <g transform="translate(575 345) rotate(-40)">
+      <rect x="0" y="-13" width="150" height="26" fill="#ffd166" stroke="#1b1f3b" stroke-width="6"/>
+      <rect x="130" y="-13" width="28" height="26" fill="#ff70a6" stroke="#1b1f3b" stroke-width="6"/>
+      <path d="M0 -13 L-32 0 L0 13 Z" fill="#f6c9a0" stroke="#1b1f3b" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M-20 -5 L-32 0 L-20 5 Z" fill="#1b1f3b"/>
+    </g>
+  </g>
+
+  <!-- palavra escondida -->
+  <g transform="translate(110 590)" font-family="Impact, 'Arial Black', sans-serif" font-size="46" fill="#fffdf4">
+    <g stroke="#fffdf4" stroke-width="7" stroke-linecap="round">
+      <line x1="0" y1="40" x2="44" y2="40"/><line x1="64" y1="40" x2="108" y2="40"/>
+      <line x1="128" y1="40" x2="172" y2="40"/><line x1="192" y1="40" x2="236" y2="40"/>
+    </g>
+    <text x="86" y="30" text-anchor="middle" fill="#7ee2a0">A</text>
+  </g>
+
+  <!-- palpites -->
+  <g font-family="'Patrick Hand','Comic Sans MS',cursive" font-size="34">
+    <g transform="translate(790 110) rotate(3)">
+      <rect width="330" height="70" rx="20" fill="#fffdf4" stroke="#1b1f3b" stroke-width="6"/>
+      <text x="24" y="47" fill="#1b1f3b"><tspan font-weight="bold">Ana:</tspan> castelo?</text>
+    </g>
+    <g transform="translate(760 220) rotate(-2)">
+      <rect width="350" height="70" rx="20" fill="#fffdf4" stroke="#1b1f3b" stroke-width="6"/>
+      <text x="24" y="47" fill="#1b1f3b"><tspan font-weight="bold">Léo:</tspan> casa? 🔥 quase!</text>
+    </g>
+    <g transform="translate(800 330) rotate(2)">
+      <rect width="310" height="70" rx="20" fill="#dcf5e4" stroke="#1b1f3b" stroke-width="6"/>
+      <text x="24" y="47" fill="#2e9d57" font-weight="bold">✅ Bia acertou!</text>
+    </g>
+  </g>
+
+  <!-- nome do jogo -->
+  <g font-family="'Permanent Marker', Impact, sans-serif" font-size="76" stroke="#1b1f3b" stroke-width="8" paint-order="stroke">
+    <text x="770" y="530" fill="#e63946">Pintando</text>
+    <text x="830" y="616" fill="#4cc9f0">o</text>
+  </g>
+  <g transform="translate(905 545) rotate(8)">
+    <rect x="6" y="6" width="96" height="104" rx="18" fill="#1b1f3b"/>
+    <rect width="96" height="104" rx="18" fill="#ffd166" stroke="#1b1f3b" stroke-width="7"/>
+    <text x="48" y="86" text-anchor="middle" font-family="'Permanent Marker', Impact, sans-serif" font-size="86" fill="#1b1f3b">7</text>
+  </g>
+</svg>
