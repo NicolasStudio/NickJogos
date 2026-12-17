@@ -67,6 +67,10 @@ function abrirJogoPintandoO7(){
     window.location.href = "jogoPintandoO7.html";
 }
 
+function abrirJogoMisterioMansao(){
+    window.location.href = "jogoMisterioMansao.html";
+}
+
 // Estado atual dos filtros (categoria + busca)
 let categoriaAtual = 'Todos';
 let termoBusca = '';
