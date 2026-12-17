@@ -262,16 +262,21 @@ main.container {
   display: inline-grid; place-items: center; width: 30px; height: 30px; font-family: var(--marcador); font-weight: 400;
   background: var(--amarelo); border: 2px solid var(--tinta); border-radius: 8px;
 }
-.voto-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .voto-cat { text-align: center; }
 .voto-cat small { font-weight: 800; opacity: 0.6; }
 .voto-cat h2 { font-family: var(--marcador); font-weight: 400; font-size: 2rem; }
 .voto-pontos { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; margin: 10px 0 14px; }
 .ponto {
-  width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font: inherit; font-weight: 900; font-size: 0.8rem;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 50%; font-weight: 900; font-size: 0.8rem;
   border: 2px solid var(--tinta); background: #fff; color: var(--tinta);
 }
-.ponto.on { background: var(--tinta); color: var(--papel); }
+.ponto.on { background: var(--tinta); color: var(--papel); transform: scale(1.15); }
+.ponto.feito { background: #2e9d57; border-color: #2e9d57; color: #fff; font-size: 0.7rem; }
+/* a sala passou para outra categoria */
+.voto-cat h2.trocou { animation: trocou-cat 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes trocou-cat { from { transform: scale(0.6) rotate(-4deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .voto-cat h2.trocou { animation: none; } }
 
 .voto-lista { list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .voto-lista li {
@@ -279,7 +284,17 @@ main.container {
   padding: 6px 10px; border: 2px solid var(--tinta); border-radius: 10px; background: #fff;
 }
 .voto-lista li.eu { background: #fff8e1; }
-.voto-lista .quem { font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.voto-lista .quem { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; font-weight: 900; }
+.voto-lista .quem .nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selo {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px;
+  border-radius: 999px; font-size: 0.68rem; font-weight: 900;
+}
+.selo.pronto { background: #2e9d57; color: #fff; }
+.selo.votando { background: #eef0f6; color: #6b7280; }
+.selo.votando i { animation: ampulheta 1.6s ease-in-out infinite; }
+@keyframes ampulheta { 50% { transform: rotate(180deg); } }
+@media (prefers-reduced-motion: reduce) { .selo.votando i { animation: none; } }
 .voto-lista .resp { font-family: var(--mao); font-size: 1.45rem; color: #1d3c8f; overflow-wrap: anywhere; }
 .voto-lista .info, .voto-lista .contra { font-size: 0.8rem; font-weight: 800; color: var(--vermelho); }
 .voto-lista li.st-vazia .resp, .voto-lista li.st-letra .resp, .voto-lista li.st-anulada .resp { color: var(--cinza); text-decoration: line-through; }
