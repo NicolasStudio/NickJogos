@@ -280,7 +280,7 @@
   async function startMatch() {
     if (!isHost()) return;
     const st = room.settings;
-    const locs = W.shuffle(modeById(st.mode).locais).slice(0, st.rounds);
+    const locs = W.sortearLocais(modeById(st.mode), st.rounds); // evita repetir locais de partidas anteriores
     const roster = {};
     TEAMS.forEach((t) => teamMembers(t).forEach((id) => (roster[id] = { name: players()[id].name, team: t })));
     finishing = null;
