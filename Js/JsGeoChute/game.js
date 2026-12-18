@@ -215,6 +215,13 @@
     if (!guessMap) {
       guessMap = makeMap("guess-map");
       guessMap.on("click", (e) => (WA.mp && WA.mp.active ? WA.mp.click(e.latlng.wrap()) : placeGuess(e.latlng)));
+      // Clicar em cima de um pin (o seu ou o de um parceiro) também vale como clique no mapa,
+      // no ponto exato do mouse: antes o pin "engolia" o clique e não dava para chutar ali.
+      // A dica com o nome continua aparecendo ao passar o mouse.
+      guessMap.on("layeradd", ({ layer }) => {
+        if (!(layer instanceof L.Marker)) return;
+        layer.on("click", (ev) => guessMap.fire("click", { latlng: guessMap.mouseEventToLatLng(ev.originalEvent) }));
+      });
     }
     return guessMap;
   }
@@ -273,6 +280,7 @@
       guessMap.invalidateSize();
       const v = mode().mapa;
       guessMap.setView(v.centro, v.zoom);
+      WA.verRodadaNaJanela();
     }, 50);
   }
 
@@ -434,11 +442,79 @@
   document.querySelectorAll(".hud, .top-actions, .guess-panel").forEach((el) => el.addEventListener("mouseenter", reclaimFocus));
 
   const panel = $("guess-panel");
-  const resize = () => setTimeout(() => guessMap && guessMap.invalidateSize(), 280);
-  panel.addEventListener("mouseenter", resize);
-  panel.addEventListener("mouseleave", resize);
-  $("btn-size").onclick = () => { panel.classList.toggle("large"); resize(); };
+  // O mapa acompanha o painel enquanto ele cresce/encolhe (antes só se ajustava no fim
+  // da animação, e no meio dela aparecia cinza ou deslocado)
+  let ajustePendente = false;
+  new ResizeObserver(() => {
+    if (ajustePendente || !guessMap) return;
+    ajustePendente = true;
+    requestAnimationFrame(() => { ajustePendente = false; guessMap.invalidateSize({ pan: false }); });
+  }).observe($("guess-map"));
+  const resize = () => {}; // o ResizeObserver já cuida do tamanho
+  $("btn-size").onclick = () => {
+    const grande = panel.classList.toggle("large");
+    $("btn-size").querySelector("i").className = grande ? "fas fa-compress" : "fas fa-expand";
+    $("btn-size").title = grande ? "Diminuir mapa" : "Aumentar mapa";
+    $("btn-size").classList.toggle("on", grande);
+    resize();
+  };
   $("btn-pin").onclick = () => { panel.classList.toggle("pinned"); $("btn-pin").classList.toggle("on"); resize(); };
+
+  // ---------- Mapa em outra janela (para usar num segundo monitor) ----------
+  // A janela (jogoGeoChuteMapa.html) tem o próprio mapa. Este lado continua sendo o "dono":
+  // a cada instante manda para lá os pins, a posição inicial da rodada e o botão de chutar;
+  // e o clique feito lá volta para cá como se fosse no mapa daqui (vale também no multijogador).
+  const janela = { win: null, api: null, assinatura: "", timer: null };
+  function estadoParaJanela() {
+    const pins = [];
+    if (guessMap) guessMap.eachLayer((l) => {
+      if (!(l instanceof L.Marker)) return;
+      const o = l.options.icon.options, t = l.getTooltip();
+      pins.push({ lat: l.getLatLng().lat, lng: l.getLatLng().lng, html: o.html, size: o.iconSize, anchor: o.iconAnchor,
+        opacity: l.options.opacity, z: l.options.zIndexOffset || 0, dica: t ? t.getContent() : "" });
+    });
+    const btn = $("btn-guess");
+    return { pins, botao: { texto: btn.textContent, desligado: btn.disabled }, jogando: $("screen-game").classList.contains("active") };
+  }
+  function enviarParaJanela(forcar) {
+    if (!janela.api) return;
+    const e = estadoParaJanela(), assinatura = JSON.stringify(e);
+    if (!forcar && assinatura === janela.assinatura) return;
+    janela.assinatura = assinatura;
+    try { janela.api.atualizar(e); } catch {}
+  }
+  function mapaVoltou() {
+    clearInterval(janela.timer);
+    janela.win = janela.api = null; janela.assinatura = "";
+    panel.classList.remove("na-janela");
+    $("btn-janela").classList.remove("on");
+    if (guessMap) setTimeout(() => guessMap.invalidateSize(), 50);
+  }
+  function abrirJanela() {
+    if (janela.win && !janela.win.closed) { janela.win.close(); return mapaVoltou(); }
+    const w = Math.min(1000, screen.availWidth - 80), h = Math.min(760, screen.availHeight - 80);
+    janela.win = window.open("jogoGeoChuteMapa.html", "geochute-mapa", `popup,width=${w},height=${h}`);
+    if (!janela.win) return alert("O navegador bloqueou a janela do mapa. Permita pop-ups para este site e tente de novo.");
+    panel.classList.add("na-janela");
+    $("btn-janela").classList.add("on");
+    janela.timer = setInterval(() => {
+      if (!janela.win || janela.win.closed) return mapaVoltou();
+      enviarParaJanela(false);
+    }, 150);
+  }
+  $("btn-janela").onclick = abrirJanela;
+  $("btn-janela-voltar").onclick = abrirJanela;
+  window.addEventListener("beforeunload", () => { if (janela.win && !janela.win.closed) janela.win.close(); });
+  // chamado pela janela do mapa
+  const ladoJanela = {
+    TILE_URL, TILE_ATTR, WORLD_BOUNDS,
+    conectar(api) { janela.api = api; janela.assinatura = ""; enviarParaJanela(true); if (guessMap) api.verRodada(guessMap.getCenter(), guessMap.getZoom()); },
+    clique(lat, lng) { if (guessMap && $("screen-game").classList.contains("active")) guessMap.fire("click", { latlng: L.latLng(lat, lng) }); },
+    chutar() { if (!$("btn-guess").disabled) $("btn-guess").click(); },
+    fechou() { mapaVoltou(); },
+  };
+  // toda vez que o jogo posiciona o mapa no início da rodada, a janela vai junto
+  const verRodadaNaJanela = () => { if (janela.api && guessMap) try { janela.api.verRodada(guessMap.getCenter(), guessMap.getZoom()); } catch {} };
 
   document.addEventListener("keydown", (e) => {
     if (e.code !== "Space" && e.code !== "Enter") return;
@@ -454,7 +530,7 @@
   // ---------- Ferramentas compartilhadas com o multiplayer.js ----------
   const WA = (window.WA = {
     $, esc, dicaAttr, MODES, MAX_POINTS, shuffle, sortearLocais, haversine, pointsFor, scoreFor, fmtDist, fmtNum, fmtTime,
-    makeMap, show, animateNumber, realIcon, playerIcon, loadPano, ensureGuessMap,
+    makeMap, show, animateNumber, realIcon, playerIcon, loadPano, ensureGuessMap, janela: ladoJanela, verRodadaNaJanela,
     clearPano: () => { $("pano").src = "about:blank"; },
     mp: null, // preenchido pelo multiplayer.js
   });
