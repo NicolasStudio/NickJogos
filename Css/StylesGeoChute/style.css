@@ -257,17 +257,30 @@ kbd {
 .guess-panel {
   position: absolute; right: 16px; bottom: 16px; z-index: 5;
   width: 320px; display: flex; flex-direction: column; gap: 8px;
-  opacity: .8; transition: width .25s, opacity .25s;
+  opacity: .8;
+  /* ao sair com o mouse, espera um pouco antes de encolher (escapadas rápidas não fecham o mapa) */
+  transition: width .25s ease .35s, opacity .25s ease .35s;
 }
-.guess-panel:hover, .guess-panel.pinned { opacity: 1; width: 540px; }
+.guess-panel:hover, .guess-panel.pinned { opacity: 1; width: 540px; transition-delay: 0s; }
+.guess-panel.large { transition-delay: 0s; }
 .guess-panel.large, .guess-panel.large:hover { width: min(920px, 72vw); opacity: 1; }
 .guess-box {
   padding: 6px; border-radius: 18px; display: flex; flex-direction: column; gap: 6px;
   background: var(--card-glass); border: 1px solid var(--line-strong);
   box-shadow: var(--shadow); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
 }
-#guess-map { height: 200px; border-radius: 12px; transition: height .25s; cursor: crosshair; }
-.guess-panel:hover #guess-map, .guess-panel.pinned #guess-map { height: 360px; }
+#guess-map { height: 200px; border-radius: 12px; transition: height .25s ease .35s; cursor: crosshair; }
+.guess-panel:hover #guess-map, .guess-panel.pinned #guess-map { height: 360px; transition-delay: 0s; }
+.guess-panel.large #guess-map { transition-delay: 0s; }
+/* mapa aberto em outra janela: o painel vira só um aviso */
+.guess-fora { display: none; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px;
+  background: var(--card-glass); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font-weight: 700; font-size: .9rem; }
+.guess-fora .btn { padding: 6px 12px; font-size: .85rem; }
+.guess-panel.na-janela, .guess-panel.na-janela:hover { width: 340px; opacity: 1; }
+.guess-panel.na-janela .guess-box, .guess-panel.na-janela #btn-size, .guess-panel.na-janela #btn-pin { display: none; }
+.guess-panel.na-janela .guess-fora { display: flex; }
+/* em telas de toque/pequenas não existe "outra janela" */
+@media (max-width: 900px), (hover: none) { #btn-janela { display: none; } }
 .guess-panel.large #guess-map { height: min(560px, 60vh); }
 .guess-tools { display: flex; gap: 6px; justify-content: flex-end; }
 .icon-btn {
@@ -535,3 +548,16 @@ kbd {
   border: 7px solid transparent; border-bottom: 0; border-top-color: #f3e9d2;
 }
 .dica.embaixo::after { bottom: auto; top: -7px; border: 7px solid transparent; border-top: 0; border-bottom-color: var(--accent); }
+
+/* =========================================================
+   Janela separada só com o mapa (jogoGeoChuteMapa.html)
+   ========================================================= */
+body.janela-mapa { display: flex; flex-direction: column; height: 100%; padding: 10px; gap: 10px; }
+#janela-map { flex: 1; border-radius: 12px; cursor: crosshair; border: 1px solid var(--line-strong); }
+.janela-barra { display: flex; gap: 10px; }
+#janela-chutar { flex: 1; padding: 12px; font-size: 1.4rem; border-radius: 12px; box-shadow: 0 3px 0 var(--accent-deep); }
+#janela-chutar:disabled { box-shadow: none; }
+#janela-voltar { white-space: nowrap; }
+.janela-aviso { display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 1000;
+  padding: 10px 16px; border-radius: 12px; background: var(--card-glass); border: 1px solid var(--line-strong); font-weight: 700; }
+.janela-aviso.show { display: block; }

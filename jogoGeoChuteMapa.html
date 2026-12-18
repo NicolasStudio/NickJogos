@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Nicolas de Almeida Sousa" />
+  <title>GeoChute - Mapa</title>
+  <!-- Janela só com o mapa de chute: aberta pelo botão "abrir em outra janela" do GeoChute -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="Css/StylesGeoChute/style.css" />
+</head>
+<body class="janela-mapa">
+  <div id="janela-map"></div>
+  <div class="janela-barra">
+    <button id="janela-chutar" class="btn btn-primary" disabled>Clique no mapa para chutar</button>
+    <button id="janela-voltar" class="btn btn-ghost" title="Fechar esta janela e voltar o mapa para o jogo"><i class="fas fa-down-left-and-up-right-to-center"></i> Voltar ao jogo</button>
+  </div>
+  <div id="janela-aviso" class="janela-aviso"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="Js/JsGeoChute/mapa-janela.js"></script>
+</body>
+</html>

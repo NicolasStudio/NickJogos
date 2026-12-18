@@ -325,7 +325,7 @@
     if (!teamLayer) teamLayer = L.layerGroup().addTo(gm);
     teamLayer.clearLayers();
     if (myMarker) { gm.removeLayer(myMarker); myMarker = null; }
-    setTimeout(() => { gm.invalidateSize(); gm.setView(m.mapa.centro, m.mapa.zoom); }, 50);
+    setTimeout(() => { gm.invalidateSize(); gm.setView(m.mapa.centro, m.mapa.zoom); W.verRodadaNaJanela(); }, 50);
 
     $("btn-guess").disabled = true;
     $("btn-guess").textContent = "Clique no mapa para chutar";
