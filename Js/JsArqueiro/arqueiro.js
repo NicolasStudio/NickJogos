@@ -11,7 +11,8 @@
 (() => {
   const W = 960, H = 540, CHAO = 470;
   const G = 900;                       // gravidade (px/s²)
-  const ARCO = { x: 82, y: 402 };      // centro do arco
+  const ARCO_PADRAO = { x: 82, y: 402, lado: 1 };   // centro do arco; lado 1 = atira para a direita, -1 = para a esquerda
+  let ARCO = ARCO_PADRAO;
   const FLECHA_LEN = 46;
   const PUXAO_MAX = 170;               // arrasto que dá força máxima
   const VEL_MIN = 380, VEL_MAX = 1250; // velocidade da flecha (fraca → forte)
@@ -27,6 +28,9 @@
   // flechas: quantas tem; guia: quantos segundos da trajetória a linha pontilhada mostra;
   // vento (opcional): [mínimo, máximo] da força, de 0.1 a 1.0 — sorteada a cada tentativa, lado também sorteado;
   // rajadas (opcional): a cada quantos segundos o vento muda;
+  // arco (opcional): { x, y, lado } — no alto ganha uma torre; lado -1 atira para a esquerda;
+  // forcas (opcional, no lugar de poste/viga/refens): várias forcas, cada uma com poste, viga e refens;
+  // ponta (opcional): quanto a viga passa do último refém (padrão 60);
   // balanco (opcional, para fases futuras): amplitude (rad) e velocidade do balanço.
   const ATE_O_CHAO = (y) => CHAO - y;
   const FASES = [
@@ -91,6 +95,41 @@
     { nome: "A fresta no vendaval", poste: 900, viga: 110, tempo: 30, flechas: 7, guia: 0.18, vento: [0.5, 1.0], rajadas: 10,
       refens: [{ x: 700, corda: 120 }, { x: 830, corda: 150 }],
       paredes: [{ x: 470, y: TOPO, w: 40, h: 200 - TOPO }, { x: 470, y: 270, w: 40, h: ATE_O_CHAO(270) }] },
+    // ----- 21 a 30: arco em outras posições e gente em várias alturas (com vento) -----
+    { nome: "Do alto da torre", arco: { x: 110, y: 190 }, tempo: 25, flechas: 5, guia: 0.24, vento: [0.2, 0.5], ponta: 25,
+      forcas: [{ poste: 860, viga: 230, refens: [{ x: 740, corda: 80 }] }],
+      paredes: [{ x: 460, y: 330, w: 44, h: ATE_O_CHAO(330) }] },
+    { nome: "Alto e baixo", tempo: 25, flechas: 6, guia: 0.24, vento: [0.2, 0.5], ponta: 25,
+      forcas: [{ poste: 620, viga: 250, refens: [{ x: 530, corda: 70 }] }, { poste: 900, viga: 90, refens: [{ x: 800, corda: 100 }] }],
+      paredes: [] },
+    { nome: "Do outro lado", arco: { x: 878, y: 402, lado: -1 }, tempo: 25, flechas: 6, guia: 0.22, vento: [0.3, 0.6], ponta: 25,
+      forcas: [{ poste: 100, viga: 110, refens: [{ x: 220, corda: 140 }, { x: 350, corda: 100 }] }],
+      paredes: [{ x: 560, y: 300, w: 44, h: ATE_O_CHAO(300) }] },
+    { nome: "Três alturas", tempo: 30, flechas: 7, guia: 0.22, vento: [0.3, 0.6], ponta: 25,
+      forcas: [{ poste: 500, viga: 250, refens: [{ x: 430, corda: 70 }] }, { poste: 700, viga: 170, refens: [{ x: 630, corda: 80 }] },
+        { poste: 910, viga: 85, refens: [{ x: 840, corda: 100 }] }],
+      paredes: [] },
+    { nome: "Torre no meio", arco: { x: 400, y: 230 }, tempo: 30, flechas: 6, guia: 0.2, vento: [0.3, 0.7], rajadas: 10, ponta: 25,
+      forcas: [{ poste: 900, viga: 90, refens: [{ x: 720, corda: 90 }, { x: 830, corda: 150 }] }],
+      paredes: [{ x: 560, y: 200, w: 40, h: ATE_O_CHAO(200) }] },
+    { nome: "Torre da direita", arco: { x: 870, y: 230, lado: -1 }, tempo: 30, flechas: 6, guia: 0.2, vento: [0.3, 0.7], rajadas: 10, ponta: 25,
+      forcas: [{ poste: 520, viga: 250, refens: [{ x: 620, corda: 70 }] }, { poste: 90, viga: 90, refens: [{ x: 200, corda: 110 }] }],
+      paredes: [{ x: 370, y: 270, w: 44, h: ATE_O_CHAO(270) }] },
+    { nome: "Escadaria", arco: { x: 110, y: 200 }, tempo: 35, flechas: 7, guia: 0.2, vento: [0.4, 0.8], rajadas: 10, ponta: 25,
+      forcas: [{ poste: 420, viga: 250, refens: [{ x: 360, corda: 70 }] }, { poste: 640, viga: 170, refens: [{ x: 580, corda: 80 }] },
+        { poste: 900, viga: 85, refens: [{ x: 830, corda: 100 }] }],
+      paredes: [] },
+    { nome: "Janela no alto", arco: { x: 110, y: 200 }, tempo: 30, flechas: 6, guia: 0.2, vento: [0.4, 0.8], rajadas: 10, ponta: 25,
+      forcas: [{ poste: 400, viga: 250, refens: [{ x: 330, corda: 70 }] }, { poste: 900, viga: 110, refens: [{ x: 760, corda: 120 }] }],
+      paredes: [{ x: 500, y: TOPO, w: 44, h: 150 - TOPO }, { x: 500, y: 250, w: 44, h: ATE_O_CHAO(250) }] },
+    { nome: "Quatro amigos", arco: { x: 878, y: 300, lado: -1 }, tempo: 35, flechas: 8, guia: 0.18, vento: [0.5, 1.0], rajadas: 10, ponta: 25,
+      forcas: [{ poste: 600, viga: 250, refens: [{ x: 660, corda: 70 }] }, { poste: 380, viga: 170, refens: [{ x: 440, corda: 80 }] },
+        { poste: 60, viga: 85, refens: [{ x: 130, corda: 100 }, { x: 250, corda: 60 }] }],
+      paredes: [] },
+    { nome: "O grande resgate", arco: { x: 880, y: 200, lado: -1 }, tempo: 40, flechas: 8, guia: 0.18, vento: [0.5, 1.0], rajadas: 10, ponta: 25,
+      forcas: [{ poste: 740, viga: 250, refens: [{ x: 800, corda: 70 }] }, { poste: 500, viga: 170, refens: [{ x: 570, corda: 70 }] },
+        { poste: 60, viga: 90, refens: [{ x: 170, corda: 120 }, { x: 310, corda: 80 }] }],
+      paredes: [{ x: 690, y: TOPO, w: 40, h: 110 - TOPO }, { x: 690, y: 200, w: 40, h: ATE_O_CHAO(200) }] },
   ];
   const CAMISAS = ["#3f9b57", "#d9643a", "#3b7dd8"];
 
@@ -133,17 +172,23 @@
   function iniciarFase(i) {
     faseIdx = i;
     const f = FASES[i];
+    ARCO = { ...ARCO_PADRAO, ...(f.arco || {}) };
+    // forcas: cada uma com sua altura; a viga vai do poste até passar do último refém
+    const forcas = (f.forcas || [{ poste: f.poste, viga: f.viga, refens: f.refens }]).map((fc) => {
+      const xs = fc.refens.map((r) => r.x), posteDireita = fc.poste > Math.max(...xs), ponta = f.ponta || 60;
+      return { ...fc, posteDireita, ini: posteDireita ? Math.min(...xs) - ponta : fc.poste - 9, fim: posteDireita ? fc.poste + 9 : Math.max(...xs) + ponta };
+    });
     fase = {
       ...f,
       balanco: f.balanco || [0, 0],
       restante: f.flechas, usadas: 0, energia: 1,
-      refens: f.refens.map((r, k) => ({
+      forcas,
+      refens: forcas.flatMap((fc) => fc.refens.map((r) => ({ ...r, viga: fc.viga }))).map((r, k) => ({
         ...r, k,
         cortada: false, corte: null,   // ponto (distância ao longo da corda) onde foi cortada
         queda: null,                   // { x, y, vx, vy, ang } depois de cortada
         salvo: false,
       })),
-      vigaIni: Math.min(...f.refens.map((r) => r.x)) - 60,
       vento: f.vento ? sortearVento(f.vento) : 0,
       proxRajada: f.rajadas || null, mudouEm: -9,
       salvo: false, falhou: null, fimEm: null, t: 0,
@@ -168,7 +213,7 @@
 
   // ângulo atual do balanço (cada refém com uma fase diferente)
   const anguloCorda = (r) => fase.balanco[0] * Math.sin(fase.t * fase.balanco[1] + r.k * 1.3);
-  const ancora = (r) => ({ x: r.x, y: fase.viga + 8 });
+  const ancora = (r) => ({ x: r.x, y: r.viga + 8 });
   // ponto das mãos (fim da corda) com o balanço
   function maos(r) {
     const a = ancora(r), th = anguloCorda(r);
@@ -206,14 +251,15 @@
     const r = tela.getBoundingClientRect();
     return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
   }
+  const angRepouso = () => (ARCO.lado > 0 ? -0.35 : Math.PI + 0.35);
   function dadosMira() {
     if (!mira) return null;
     const dx = mira.ini.x - mira.atual.x, dy = mira.ini.y - mira.atual.y;
     const dist = Math.hypot(dx, dy);
-    if (dist < 12) return { forca: 0, ang: -0.35 };
-    let ang = Math.atan2(dy, dx);
-    ang = Math.max(-1.45, Math.min(0.7, ang));   // não deixa mirar para trás
-    return { forca: Math.min(1, dist / PUXAO_MAX), ang };
+    if (dist < 12) return { forca: 0, ang: angRepouso() };
+    let ang = Math.atan2(dy, dx * ARCO.lado);
+    ang = Math.max(-1.45, Math.min(0.9, ang));   // não deixa mirar para trás
+    return { forca: Math.min(1, dist / PUXAO_MAX), ang: ARCO.lado > 0 ? ang : Math.PI - ang };
   }
   const podeAtirar = () => tela_ === "jogando" && fase.restante > 0 && pendurados().length > 0 && !fase.falhou;
   tela.addEventListener("pointerdown", (e) => {
@@ -312,9 +358,11 @@
         }
       }
       // poste e viga
-      if (f.voando && ((f.x > fase.poste - 9 && f.x < fase.poste + 9 && f.y > fase.viga) ||
-          (f.y > fase.viga - 8 && f.y < fase.viga + 8 && f.x > fase.vigaIni - 10 && f.x < fase.poste + 9))) {
-        f.voando = false; f.presa = "madeira";
+      for (const fc of fase.forcas) {
+        if (f.voando && ((f.x > fc.poste - 9 && f.x < fc.poste + 9 && f.y > fc.viga) ||
+            (f.y > fc.viga - 8 && f.y < fc.viga + 8 && f.x > fc.ini - 10 && f.x < fc.fim + 10))) {
+          f.voando = false; f.presa = "madeira";
+        }
       }
       // chão e fora da tela
       if (f.voando && f.y >= CHAO) { f.y = CHAO + 4; f.voando = false; f.presa = "chao"; }
@@ -385,7 +433,7 @@
   function montarMenu() {
     $("listaFases").innerHTML = FASES.map((f, i) => {
       const e = +localStorage.getItem(melhorKey(i)) || 0;
-      return `<button class="fase-btn${f.vento ? " com-vento" : ""}" data-fase="${i}" title="${f.nome}${f.vento ? " (com vento)" : ""}"><b>${i + 1}</b><span>${"★".repeat(e)}${"☆".repeat(3 - e)}</span></button>`;
+      return `<button class="fase-btn${i >= 20 ? " desafio" : f.vento ? " com-vento" : ""}" data-fase="${i}" title="${f.nome}${f.vento ? " (com vento)" : ""}"><b>${i + 1}</b><span>${"★".repeat(e)}${"☆".repeat(3 - e)}</span></button>`;
     }).join("");
   }
   $("listaFases").addEventListener("click", (e) => { const b = e.target.closest("[data-fase]"); if (b) iniciarFase(+b.dataset.fase); });
@@ -467,9 +515,12 @@
   function desenharEstrutura() {
     fase.refens.forEach((r) => desenharFeno(r.x));
     // poste, viga e mão-francesa
-    madeira(fase.poste - 9, fase.viga - 8, 18, CHAO - fase.viga + 8);
-    madeira(fase.vigaIni, fase.viga - 9, fase.poste - fase.vigaIni + 9, 18);
-    ctx.save(); ctx.translate(fase.poste - 34, fase.viga + 34); ctx.rotate(Math.PI / 4); madeira(-34, -5, 68, 10); ctx.restore();
+    for (const fc of fase.forcas) {
+      madeira(fc.poste - 9, fc.viga - 8, 18, CHAO - fc.viga + 8);
+      madeira(fc.ini, fc.viga - 9, fc.fim - fc.ini, 18);
+      const l = fc.posteDireita ? -1 : 1;
+      ctx.save(); ctx.translate(fc.poste + l * 34, fc.viga + 34); ctx.rotate(-l * Math.PI / 4); madeira(-34, -5, 68, 10); ctx.restore();
+    }
   }
 
   function desenharAventureiro(px, py, th, assustado, camisa) {
@@ -506,7 +557,7 @@
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(m.x, m.y); ctx.stroke();
       desenharAventureiro(m.x, m.y, m.th, true, camisa);
       // barra de tempo em cima da viga
-      const bw = 80, bx = a.x - bw / 2, by = fase.viga - 34;
+      const bw = 80, bx = a.x - bw / 2, by = r.viga - 34;
       ctx.fillStyle = "rgba(43,26,16,0.75)"; ctx.beginPath(); ctx.roundRect(bx - 3, by - 3, bw + 6, 14, 7); ctx.fill();
       ctx.fillStyle = fase.energia > 0.5 ? "#3aa655" : fase.energia > 0.25 ? "#ffc83d" : "#d94a3a";
       ctx.beginPath(); ctx.roundRect(bx, by, bw * fase.energia, 8, 4); ctx.fill();
@@ -536,9 +587,23 @@
 
   function desenharArco() {
     const d = dadosMira();
-    const ang = d ? d.ang : -0.35, forca = d ? d.forca : 0;
-    // suporte de madeira (o arco é fixo)
-    madeira(ARCO.x - 8, ARCO.y + 10, 16, CHAO - ARCO.y - 10);
+    const ang = d ? d.ang : angRepouso(), forca = d ? d.forca : 0;
+    // suporte de madeira (o arco é fixo); no alto vira uma torre com plataforma
+    if (ARCO.y < 370) {
+      const topo = ARCO.y + 18, alt = CHAO - topo;
+      madeira(ARCO.x - 30, topo + 10, 12, alt - 10); madeira(ARCO.x + 18, topo + 10, 12, alt - 10);
+      // andares: travessa + uma diagonal (alternando o lado), sempre entre as duas pernas
+      const andares = Math.max(1, Math.round((alt - 12) / 75)), h = (alt - 12) / andares;
+      for (let k = 0; k < andares; k++) {
+        const y0 = topo + 12 + k * h, y1 = y0 + h, l = k % 2 ? 1 : -1;
+        const x0 = ARCO.x + l * 18, x1 = ARCO.x - l * 18;
+        ctx.save(); ctx.translate(x0, y0 + 4); ctx.rotate(Math.atan2(y1 - y0 - 8, x1 - x0));
+        madeira(0, -4, Math.hypot(x1 - x0, y1 - y0 - 8), 8); ctx.restore();
+        if (k > 0) madeira(ARCO.x - 18, y0 - 4, 36, 8);
+      }
+      madeira(ARCO.x - 40, topo, 80, 12);
+      madeira(ARCO.x - 6, ARCO.y + 8, 12, topo - ARCO.y - 8);
+    } else madeira(ARCO.x - 8, ARCO.y + 10, 16, CHAO - ARCO.y - 10);
     ctx.fillStyle = "#5a3a1a"; ctx.beginPath(); ctx.arc(ARCO.x, ARCO.y, 9, 0, 7); ctx.fill();
     // linha de mira (pontilhada, mostra o começo da trajetória)
     if (d && forca > 0.08) {
@@ -564,10 +629,11 @@
       const p = pontaNoArco(ang, forca);
       desenharFlecha({ x: p.x, y: p.y, ang });
     }
-    // medidor de força
+    // medidor de força (embaixo do arco; na torre, em cima)
     if (d && forca > 0.08) {
-      ctx.fillStyle = "rgba(43,26,16,0.75)"; ctx.beginPath(); ctx.roundRect(ARCO.x - 40, ARCO.y + 58, 80, 10, 5); ctx.fill();
-      ctx.fillStyle = forca > 0.85 ? "#d94a3a" : "#ffc83d"; ctx.beginPath(); ctx.roundRect(ARCO.x - 40, ARCO.y + 58, 80 * forca, 10, 5); ctx.fill();
+      const medY = ARCO.y < 370 ? ARCO.y - 62 : ARCO.y + 58;
+      ctx.fillStyle = "rgba(43,26,16,0.75)"; ctx.beginPath(); ctx.roundRect(ARCO.x - 40, medY, 80, 10, 5); ctx.fill();
+      ctx.fillStyle = forca > 0.85 ? "#d94a3a" : "#ffc83d"; ctx.beginPath(); ctx.roundRect(ARCO.x - 40, medY, 80 * forca, 10, 5); ctx.fill();
     }
   }
 

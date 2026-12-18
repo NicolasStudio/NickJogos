@@ -75,6 +75,8 @@ body {
 .fase-btn span { color: #c98a00; letter-spacing: 1px; font-size: 0.85rem; }
 .fase-btn.com-vento { background: #d8f0ff; border-color: #2f5f86; box-shadow: 0 4px 0 #2f5f86; }
 .fase-btn.com-vento:active { box-shadow: 0 2px 0 #2f5f86; }
+.fase-btn.desafio { background: #ffe3c7; border-color: #a4561d; box-shadow: 0 4px 0 #a4561d; }
+.fase-btn.desafio:active { box-shadow: 0 2px 0 #a4561d; }
 .fase-btn:hover { transform: translateY(-2px); }
 .fase-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--madeira-esc); }
 
