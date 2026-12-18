@@ -34,6 +34,9 @@ main.container {
   flex-direction: column;
   align-items: center;
 }
+/* fora da partida (início e sala), o conteúdo fica centralizado na altura da tela */
+body:not(.jogando) main.container { justify-content: center; padding-top: clamp(40px, 9vh, 90px); padding-bottom: clamp(40px, 9vh, 90px); }
+body:not(.jogando) .topo { margin-bottom: 48px; }
 
 .topo { text-align: center; margin-bottom: 22px; }
 .titulo {
@@ -124,6 +127,15 @@ body.jogando .subtitulo { display: none; }
 
 /* ---------- Guia de regras ---------- */
 #tela-sala { flex-direction: column; align-items: center; gap: 16px; }
+.guia-sala { padding-top: 16px; padding-bottom: 16px; }
+.guia-sala summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; margin: 0; user-select: none; }
+.guia-sala summary::-webkit-details-marker { display: none; }
+.guia-sala summary small { font-family: "Nunito", sans-serif; font-size: 0.8rem; font-weight: 700; opacity: 0.6; text-transform: none; margin-left: auto; }
+.guia-sala summary::after { content: "\f078"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 0.9rem; transition: transform 0.2s; }
+.guia-sala[open] summary::after { transform: rotate(180deg); }
+.guia-sala[open] summary small { display: none; }
+.guia-sala[open] summary::after { margin-left: auto; }
+.guia-sala[open] summary { margin-bottom: 14px; }
 .guia { display: flex; flex-direction: column; gap: 12px; text-align: left; }
 .guia-passo { display: flex; gap: 12px; align-items: flex-start; }
 .guia-passo > span { font-size: 1.6rem; line-height: 1; flex-shrink: 0; width: 34px; text-align: center; }
