@@ -1,0 +1,90 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --madeira: #6b4226;
+  --madeira-esc: #3e2414;
+  --creme: #fff4dc;
+  --ouro: #ffc83d;
+  --verde: #3aa655;
+  --vermelho: #d94a3a;
+  --tinta: #2b1a10;
+}
+
+body {
+  font-family: "Nunito", "Segoe UI", sans-serif;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at top, #24405e 0%, #0f1a2a 75%) fixed;
+  color: var(--creme);
+  display: flex;
+  flex-direction: column;
+}
+.escondido { display: none !important; }
+
+.palco-wrap { flex: 1 0 auto; display: flex; justify-content: center; align-items: center; padding: 24px 12px 40px; }
+/* palco 16:9 que cabe na largura e na altura da tela */
+.palco {
+  position: relative;
+  width: min(100%, 1100px, calc((100vh - 170px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 0 4px var(--madeira-esc);
+  user-select: none;
+  -webkit-user-select: none;
+}
+#tela { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+
+/* ---------- HUD ---------- */
+.hud { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+.hud-item {
+  background: rgba(43, 26, 16, 0.75); border: 2px solid var(--madeira); border-radius: 999px;
+  padding: 4px 12px; font-weight: 900; font-size: clamp(0.75rem, 1.6vw, 1rem);
+}
+.hud-item:first-child { margin-right: auto; }
+.hud-btn {
+  pointer-events: auto; cursor: pointer; width: 36px; height: 36px; border-radius: 50%;
+  border: 2px solid var(--madeira); background: rgba(43, 26, 16, 0.75); color: var(--creme); font-size: 0.95rem;
+}
+.hud-btn:hover { background: var(--madeira); }
+
+/* ---------- Painéis (início e fim) ---------- */
+.painel {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(8px, 2vh, 16px); padding: 20px; text-align: center;
+  background: rgba(15, 26, 42, 0.72); backdrop-filter: blur(3px);
+}
+.titulo {
+  font-family: "Lilita One", "Nunito", sans-serif; font-weight: 400; letter-spacing: 1px;
+  font-size: clamp(1.8rem, 6vw, 3.6rem); color: var(--ouro);
+  text-shadow: 0 4px 0 var(--madeira-esc), 0 0 24px rgba(255, 200, 61, 0.35);
+}
+.sub { max-width: 560px; font-weight: 800; font-size: clamp(0.85rem, 1.9vw, 1.1rem); }
+.como {
+  display: flex; flex-direction: column; gap: 4px; text-align: left;
+  background: rgba(43, 26, 16, 0.75); border: 2px solid var(--madeira); border-radius: 12px; padding: 10px 16px;
+  font-size: clamp(0.78rem, 1.6vw, 0.98rem);
+}
+.fases { display: grid; grid-template-columns: repeat(10, minmax(0, 64px)); gap: 8px; justify-content: center; }
+.fase-btn {
+  cursor: pointer; font: inherit; color: var(--tinta); background: var(--creme);
+  border: 3px solid var(--madeira-esc); border-radius: 14px; padding: 6px 4px;
+  box-shadow: 0 4px 0 var(--madeira-esc); display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.fase-btn b { font-family: "Lilita One", sans-serif; font-weight: 400; font-size: 1.5rem; line-height: 1; }
+.fase-btn small { font-weight: 800; opacity: 0.7; }
+.fase-btn span { color: #c98a00; letter-spacing: 1px; font-size: 0.85rem; }
+.fase-btn.com-vento { background: #d8f0ff; border-color: #2f5f86; box-shadow: 0 4px 0 #2f5f86; }
+.fase-btn.com-vento:active { box-shadow: 0 2px 0 #2f5f86; }
+.fase-btn:hover { transform: translateY(-2px); }
+.fase-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--madeira-esc); }
+
+.estrelas { font-size: clamp(2rem, 6vw, 3.2rem); letter-spacing: 6px; }
+.estrelas .apagada { filter: grayscale(1); opacity: 0.35; }
+.botoes { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.botao {
+  cursor: pointer; font: inherit; font-weight: 900; padding: 10px 18px; border-radius: 10px;
+  border: 2px solid var(--madeira-esc); background: var(--vermelho); color: #fff; box-shadow: 0 4px 0 var(--madeira-esc);
+}
+.botao.sec { background: var(--creme); color: var(--tinta); }
+.botao:hover { transform: translateY(-1px); }
+.botao:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--madeira-esc); }

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Nicolas de Almeida Sousa">
+    <title>NickJogos - Flecha Certeira</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏹</text></svg>">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap">
+    <link rel="stylesheet" href="Css/header.css">
+    <link rel="stylesheet" href="Css/footer.css">
+    <link rel="stylesheet" href="Css/StylesArqueiro/style.css">
+    <script src="Js/JsArqueiro/arqueiro.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav class="navbar">
+                <a href="index.html" class="logo">
+                    <i class="fas fa-gamepad"></i>
+                    NickJogos
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="palco-wrap">
+        <div class="palco" id="palco">
+            <canvas id="tela" width="960" height="540" aria-label="Campo do jogo"></canvas>
+
+            <!-- HUD da fase -->
+            <div class="hud escondido" id="hud">
+                <span class="hud-item" id="hudFase">Fase 1</span>
+                <span class="hud-item"><span id="hudFlechas"></span></span>
+                <button class="hud-btn" id="btnReiniciar" title="Recomeçar a fase"><i class="fas fa-rotate-right"></i></button>
+                <button class="hud-btn" id="btnMenu" title="Voltar ao menu"><i class="fas fa-house"></i></button>
+            </div>
+
+            <!-- Tela inicial -->
+            <div class="painel" id="telaInicio">
+                <h1 class="titulo">🏹 Flecha Certeira</h1>
+                <p class="sub">Os bandidos penduraram os aventureiros! Corte as cordas com flechas antes que eles não aguentem mais.</p>
+                <div class="como">
+                    <div><b>1.</b> Clique e <b>arraste para trás</b> para puxar a corda do arco.</div>
+                    <div><b>2.</b> Mire na <b>corda</b> (passe por cima dos muros). Quanto mais longe arrastar, mais forte a flecha.</div>
+                    <div><b>3.</b> Solte! Não acerte o aventureiro 😅</div>
+                </div>
+                <div class="fases" id="listaFases"></div>
+            </div>
+
+            <!-- Resultado da fase -->
+            <div class="painel escondido" id="telaFim">
+                <h2 class="titulo" id="fimTitulo">Salvo!</h2>
+                <div class="estrelas" id="fimEstrelas"></div>
+                <p class="sub" id="fimTexto"></p>
+                <div class="botoes">
+                    <button class="botao sec" id="fimMenu"><i class="fas fa-house"></i> Menu</button>
+                    <button class="botao sec" id="fimDeNovo"><i class="fas fa-rotate-right"></i> Jogar de novo</button>
+                    <button class="botao" id="fimProxima"><i class="fas fa-arrow-right"></i> Próxima fase</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="game-footer">
+        <div class="footer-content">
+            <p>© 2026 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
+            <p>Projeto acadêmico sem fins lucrativos</p>
+        </div>
+    </footer>
+</body>
+</html>
