@@ -40,6 +40,22 @@ class PuppetSoccer {
         this.bootLeftImage = new Image();
         this.bootLeftImage.src = 'Img/ImagemHeadSoccer/ChuteiraEsquerda.png';
 
+        // Física da bola (valores para a tela base de 900x500; multiplicados pela escala)
+        // Tudo é "por passo" de física (60 por segundo).
+        this.BOLA = {
+            gravidade: 0.35,      // puxa a bola para baixo
+            arrasto: 0.993,       // resistência do ar (bem leve: a bola faz um arco limpo)
+            quiqueChao: 0.6,      // quanto da velocidade sobra ao quicar no chão
+            quiqueParede: 0.7,    // ... nas paredes e no teto
+            atritoChao: 0.975,    // a bola rolando vai parando aos poucos
+            repouso: 1.2,         // abaixo dessa velocidade vertical, ela para de quicar (não fica tremendo)
+            quiqueJogador: 0.5,   // quanto a bola quica ao bater num jogador
+            pesoJogador: 0.6,     // quanto do movimento do jogador passa para a bola (andar/pular)
+            maxVel: 20,           // velocidade máxima da bola
+            chuteX: 13,           // chute: força para frente
+            chuteY: 7,            // chute: força para cima (um arco médio)
+        };
+
         // Configurações do jogo (serão ajustadas no setCanvasSize)
         this.groundY = 400;
         this.gravity = 0.4;
@@ -108,7 +124,6 @@ class PuppetSoccer {
             radius: 25,
             speedX: 0, 
             speedY: 0,
-            friction: 0.96,
             lastCollision: null
         };
         
@@ -184,9 +199,6 @@ class PuppetSoccer {
         this.ball.radius = 25 * this.scale;
         this.ball.x = this.canvas.width / 2;
         this.ball.y = this.groundY - this.ball.radius;
-        
-        // Ajustar força do chute para ser proporcional
-        this.ball.friction = 0.96; // Manter o mesmo
     }
     
     setupEventListeners() {
@@ -202,6 +214,7 @@ class PuppetSoccer {
                 if (e.code === player.keys.kick && !player.isKicking) {
                     player.isKicking = true;
                     player.kickProgress = 0;
+                    player.kickHit = false;
                 }
             });
         });
@@ -230,17 +243,21 @@ class PuppetSoccer {
                 player.kickProgress++;
                 
                 const kickDuration = 15;
-                const progress = player.kickProgress / kickDuration;
+                const progress = Math.min(1, player.kickProgress / kickDuration);
                 
-                if (progress <= 0.4) {
-                    player.footAngle = -Math.PI/4 * progress * 2.5;
-                } else if (progress <= 0.7) {
-                    player.footAngle = Math.PI/2 * (progress - 0.4) * 3.3;
+                // Movimento do pé sem saltos: recua um pouco (0 → 0.25 rad), chuta para frente
+                // e para cima (até -0.9 rad) e volta suave à posição normal
+                const suave = (t) => t * t * (3 - 2 * t);
+                if (progress <= 0.25) {
+                    player.footAngle = 0.25 * suave(progress / 0.25);
+                } else if (progress <= 0.55) {
+                    player.footAngle = 0.25 - 1.15 * suave((progress - 0.25) / 0.3);
                 } else {
-                    player.footAngle = Math.PI/2 * (1 - (progress - 0.7) * 3.3);
+                    player.footAngle = -0.9 * (1 - suave((progress - 0.55) / 0.45));
                 }
                 
-                if (progress > 0.4 && progress < 0.6) {
+                // o contato vale só durante o movimento para frente, e uma vez por chute
+                if (progress > 0.25 && progress < 0.65 && !player.kickHit) {
                     this.checkKickCollision(player);
                 }
                 
@@ -270,14 +287,15 @@ class PuppetSoccer {
             const dy = point.y - this.ball.y;
             const distance = Math.sqrt(dx * dx + dy * dy);
             
-            // AUMENTAR a área de colisão
-            if (distance < this.ball.radius + (10 * this.scale)) { // Aumentado de 3 para 10
-                const kickStrength = 15 * this.scale;
-                const kickPower = kickStrength * (1 + Math.random() * 0.2);
-                
-                this.ball.speedX = Math.abs(kickPower) * player.direction;
-                this.ball.speedY = -kickPower * 0.3;
-                
+            // a bola precisa estar perto do pé e na frente do jogador
+            const naFrente = (this.ball.x - player.x) * player.direction > -this.ball.radius * 0.5;
+            if (distance < this.ball.radius + (10 * this.scale) && naFrente) {
+                // chute limpo: sempre a mesma força, num arco médio para frente,
+                // somando um pouco do movimento do jogador (correndo, o chute sai mais forte)
+                const B = this.BOLA, s = this.scale;
+                this.ball.speedX = B.chuteX * s * player.direction + player.velX * 0.5;
+                this.ball.speedY = -B.chuteY * s;
+                player.kickHit = true;
                 this.ball.lastCollision = Date.now();
                 break;
             }
@@ -320,29 +338,28 @@ class PuppetSoccer {
             
             const collisionRadius = this.ball.radius + (player.width / 2);
 
-            if (distance < collisionRadius) {
-                const angle = Math.atan2(dy, dx);
-                const normalX = Math.cos(angle);
-                const normalY = Math.sin(angle);
+            if (distance < collisionRadius && distance > 0) {
+                const B = this.BOLA;
+                const normalX = dx / distance;
+                const normalY = dy / distance;
                 const overlap = collisionRadius - distance;
 
-                // Tira a bola de dentro do jogador
-                this.ball.x += normalX * overlap * 1.1;
-                this.ball.y += normalY * overlap * 1.1;
+                // Tira a bola de dentro do jogador (só o necessário, sem "pular")
+                this.ball.x += normalX * overlap;
+                this.ball.y += normalY * overlap;
+                if (this.ball.y + this.ball.radius > this.groundY) this.ball.y = this.groundY - this.ball.radius;
 
-                // Se a bola vinha em direção ao jogador, ela quica na cabeça
-                const approachSpeed = this.ball.speedX * normalX + this.ball.speedY * normalY;
-                if (approachSpeed < 0) {
-                    this.ball.speedX -= 1.6 * approachSpeed * normalX;
-                    this.ball.speedY -= 1.6 * approachSpeed * normalY;
+                // Velocidade da bola em relação ao jogador (o movimento dele conta em parte)
+                const relX = this.ball.speedX - player.velX * B.pesoJogador;
+                const relY = this.ball.speedY - player.velY * B.pesoJogador;
+                const aproximando = relX * normalX + relY * normalY;
+
+                // Só reage se estão se aproximando: bola encostada num jogador parado fica quieta
+                if (aproximando < 0) {
+                    const impulso = -(1 + B.quiqueJogador) * aproximando;
+                    this.ball.speedX += impulso * normalX;
+                    this.ball.speedY += impulso * normalY;
                 }
-
-                // Empurrão extra proporcional ao movimento do jogador (andar e pular)
-                const playerSpeed = Math.sqrt(player.velX * player.velX + player.velY * player.velY);
-                const impactForce = 1.2 * this.scale + playerSpeed * 0.5;
-
-                this.ball.speedX += normalX * impactForce;
-                this.ball.speedY += normalY * impactForce;
             }
         });
         
@@ -351,7 +368,7 @@ class PuppetSoccer {
             if (this.ball.x - this.ball.radius < goal.x + goal.width &&
                 this.ball.x + this.ball.radius > goal.x &&
                 this.ball.y - this.ball.radius < goal.y + goal.height &&
-                this.ball.y + this.ball.radius > goal.y) {
+                this.ball.y > goal.y) { // o centro da bola passou abaixo do travessão
                 
                 // Gol na trave esquerda é ponto do Jogador 2, e na direita do Jogador 1
                 this.score[index === 0 ? 1 : 0]++;
@@ -364,12 +381,12 @@ class PuppetSoccer {
         if (this.ball.x - this.ball.radius < 0 &&
             (this.ball.y < this.goals[0].y || this.ball.y > this.goals[0].y + this.goals[0].height)) {
             this.ball.x = this.ball.radius;
-            this.ball.speedX = Math.abs(this.ball.speedX) * 0.7;
+            this.ball.speedX = Math.abs(this.ball.speedX) * this.BOLA.quiqueParede;
         }
         if (this.ball.x + this.ball.radius > this.canvas.width &&
             (this.ball.y < this.goals[1].y || this.ball.y > this.goals[1].y + this.goals[1].height)) {
             this.ball.x = this.canvas.width - this.ball.radius;
-            this.ball.speedX = -Math.abs(this.ball.speedX) * 0.7;
+            this.ball.speedX = -Math.abs(this.ball.speedX) * this.BOLA.quiqueParede;
         }
         
         // NOVO: Colisão com parede invisível acima do gol ESQUERDO
@@ -377,7 +394,7 @@ class PuppetSoccer {
             this.ball.x + this.ball.radius > this.goals[0].x &&
             this.ball.y < this.goals[0].y) {
             // Se a bola está na área horizontal do gol esquerdo mas ACIMA do gol
-            this.ball.speedX = Math.abs(this.ball.speedX) * 0.7;
+            this.ball.speedX = Math.abs(this.ball.speedX) * this.BOLA.quiqueParede;
             this.ball.x = this.goals[0].x + this.goals[0].width + this.ball.radius;
         }
         
@@ -386,26 +403,38 @@ class PuppetSoccer {
             this.ball.x + this.ball.radius > this.goals[1].x &&
             this.ball.y < this.goals[1].y) {
             // Se a bola está na área horizontal do gol direito mas ACIMA do gol
-            this.ball.speedX = -Math.abs(this.ball.speedX) * 0.7;
+            this.ball.speedX = -Math.abs(this.ball.speedX) * this.BOLA.quiqueParede;
             this.ball.x = this.goals[1].x - this.ball.radius;
         }
         
+        const B = this.BOLA, s = this.scale;
+
         // Colisão com teto
         if (this.ball.y - this.ball.radius < 0) {
-            this.ball.speedY = Math.abs(this.ball.speedY) * 0.7;
+            this.ball.speedY = Math.abs(this.ball.speedY) * B.quiqueParede;
             this.ball.y = this.ball.radius;
         }
         
-        // Colisão com chão
-        if (this.ball.y + this.ball.radius > this.groundY) {
-            this.ball.speedY = -Math.abs(this.ball.speedY) * 0.7;
+        // Colisão com chão: quica perdendo força; fraquinho demais, para de quicar e só rola
+        if (this.ball.y + this.ball.radius >= this.groundY) {
             this.ball.y = this.groundY - this.ball.radius;
-            this.ball.speedX *= 0.9;
+            if (this.ball.speedY > 0) {
+                const volta = this.ball.speedY * B.quiqueChao;
+                this.ball.speedY = volta > B.repouso * s ? -volta : 0;
+            }
+            if (this.ball.speedY === 0) {
+                this.ball.speedX *= B.atritoChao;
+                if (Math.abs(this.ball.speedX) < 0.05 * s) this.ball.speedX = 0;
+            }
         }
         
-        const maxSpeed = 25 * this.scale;
-        this.ball.speedX = Math.max(Math.min(this.ball.speedX, maxSpeed), -maxSpeed);
-        this.ball.speedY = Math.max(Math.min(this.ball.speedY, maxSpeed), -maxSpeed);
+        // Limita a velocidade total (mantendo a direção)
+        const maxSpeed = B.maxVel * s;
+        const vel = Math.hypot(this.ball.speedX, this.ball.speedY);
+        if (vel > maxSpeed) {
+            this.ball.speedX *= maxSpeed / vel;
+            this.ball.speedY *= maxSpeed / vel;
+        }
     }
     
     resetBall() {
@@ -613,11 +642,13 @@ class PuppetSoccer {
     }
     
     updateBall() {
+        const B = this.BOLA;
+        const noChao = this.ball.y + this.ball.radius >= this.groundY - 0.5 && this.ball.speedY === 0;
+        if (!noChao) this.ball.speedY += B.gravidade * this.scale; // parada no chão, não "afunda"
+        this.ball.speedX *= B.arrasto;
+        this.ball.speedY *= B.arrasto;
         this.ball.x += this.ball.speedX;
         this.ball.y += this.ball.speedY;
-        this.ball.speedX *= this.ball.friction;
-        this.ball.speedY *= this.ball.friction;
-        this.ball.speedY += 0.15 * this.scale;
     }
     
     gameLoop(currentTime) {
