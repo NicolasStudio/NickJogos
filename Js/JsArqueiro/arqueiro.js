@@ -126,10 +126,10 @@
       forcas: [{ poste: 600, viga: 250, refens: [{ x: 660, corda: 70 }] }, { poste: 380, viga: 170, refens: [{ x: 440, corda: 80 }] },
         { poste: 60, viga: 85, refens: [{ x: 130, corda: 100 }, { x: 250, corda: 60 }] }],
       paredes: [] },
-    { nome: "O grande resgate", arco: { x: 880, y: 200, lado: -1 }, tempo: 40, flechas: 8, guia: 0.18, vento: [0.5, 1.0], rajadas: 10, ponta: 25,
-      forcas: [{ poste: 740, viga: 250, refens: [{ x: 800, corda: 70 }] }, { poste: 500, viga: 170, refens: [{ x: 570, corda: 70 }] },
+    { nome: "O grande resgate", arco: { x: 880, y: 250, lado: -1 }, tempo: 40, flechas: 8, guia: 0.18, vento: [0.5, 1.0], rajadas: 10, ponta: 25,
+      forcas: [{ poste: 742, viga: 250, refens: [{ x: 775, corda: 70 }] }, { poste: 500, viga: 170, refens: [{ x: 570, corda: 70 }] },
         { poste: 60, viga: 90, refens: [{ x: 170, corda: 120 }, { x: 310, corda: 80 }] }],
-      paredes: [{ x: 690, y: TOPO, w: 40, h: 110 - TOPO }, { x: 690, y: 200, w: 40, h: ATE_O_CHAO(200) }] },
+      paredes: [{ x: 690, y: TOPO, w: 40, h: 130 - TOPO }, { x: 690, y: 225, w: 40, h: ATE_O_CHAO(225) }] },
   ];
   const CAMISAS = ["#3f9b57", "#d9643a", "#3b7dd8"];
 
