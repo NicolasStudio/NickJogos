@@ -71,6 +71,10 @@ function abrirJogoMisterioMansao(){
     window.location.href = "jogoMisterioMansao.html";
 }
 
+function abrirJogoFlechaCerteira(){
+    window.location.href = "jogoArqueiro.html";
+}
+
 // Estado atual dos filtros (categoria + busca)
 let categoriaAtual = 'Todos';
 let termoBusca = '';
@@ -147,6 +151,9 @@ function filtrarJogosPorCategoria(categoria) {
             } else if (titulo === 'GeoChute' || titulo === 'Quem sou eu? Anime' || titulo === 'Stop!') {
                 // GeoChute pertence a Puzzle E Multiplayer (dá para jogar sozinho ou online)
                 pertenceACategoria = (categoria === 'Puzzle' || categoria === 'Multiplayer');
+            } else if (titulo === 'Flecha Certeira') {
+                // Flecha Certeira pertence a Ação E Puzzle (mira + pensar no caminho da flecha)
+                pertenceACategoria = (categoria === 'Ação' || categoria === 'Puzzle');
             } else if (titulo === 'Eternal Adventure') {
                 // Eternal Adventure pertence a Aventura E Multiplayer
                 pertenceACategoria = (categoria === 'Aventura' || categoria === 'Multiplayer');
