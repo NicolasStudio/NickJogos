@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="author" content="Nicolas de Almeida Sousa">
     <title>NickJogos - Mistério na Mansão</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔎</text></svg>">
+    <link rel="icon" type="image/png" href="Img/ImagemMansao/icone.png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,7 +31,7 @@
 
     <main class="container">
         <div class="topo">
-            <h1 class="titulo">🔎 Mistério na Mansão</h1>
+            <h1 class="titulo"><img class="titulo-icone" src="Img/ImagemMansao/icone.png" alt=""> Mistério na Mansão</h1>
             <p class="subtitulo">Quem foi? Com qual arma? Em qual cômodo? Investigue com seus amigos e resolva o caso.</p>
         </div>
 
@@ -72,11 +72,21 @@
                 </div>
                 <h3 class="cartao-sub">Detetives (<span id="salaQtd">0</span>/6)</h3>
                 <ul class="jogadores" id="salaJogadores"></ul>
+                <h3 class="cartao-sub">Modo de jogo</h3>
+                <div class="modo-opcoes" id="modoOpcoes">
+                    <button class="modo-btn" data-modo="normal"><b>🕯️ Normal</b><small>6 suspeitos · 6 armas</small></button>
+                    <button class="modo-btn" data-modo="dificil"><b>💀 Difícil</b><small>9 suspeitos · 9 armas</small></button>
+                </div>
+                <p class="modo-desc" id="modoDesc"></p>
                 <p class="sala-status" id="salaStatus"></p>
                 <div class="sala-acoes">
                     <button class="botao" id="btnIniciar"><i class="fas fa-play"></i> Iniciar partida</button>
                     <button class="botao sec" id="btnSairSala"><i class="fas fa-xmark"></i> Sair</button>
                 </div>
+            </div>
+            <div class="cartao guia-sala">
+                <h2 class="cartao-titulo"><i class="fas fa-book-open"></i> Enquanto espera: como jogar</h2>
+                <div id="guiaSala"></div>
             </div>
         </section>
 
@@ -94,9 +104,13 @@
                     <div class="painel vez">
                         <div class="vez-topo">
                             <h2 id="vezQuem">Vez de…</h2>
-                            <div class="dados" id="dados"></div>
+                            <div class="vez-dir">
+                                <div class="dados" id="dados"></div>
+                                <button class="botao sec mini ajuda" id="btnRegras" title="Como jogar" aria-label="Como jogar"><i class="fas fa-question"></i></button>
+                            </div>
                         </div>
                         <p class="vez-texto" id="vezTexto"></p>
+                        <p class="vez-dica" id="vezDica"></p>
                         <div class="vez-botoes" id="vezBotoes"></div>
                     </div>
 
