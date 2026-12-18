@@ -61,14 +61,37 @@
     { nome: "Marieta", desc: "a cozinheira", cor: "#4cc9f0" },
     { nome: "Rafael", desc: "o sobrinho herdeiro", cor: "#9b5de5" },
     { nome: "Lúcia", desc: "a jardineira", cor: "#f4a261" },
+    // a partir daqui, só no modo difícil
+    { nome: "Madame Celeste", desc: "a cartomante", cor: "#ff70a6" },
+    { nome: "Marcos Pablo", desc: "o motorista", cor: "#a0522d" },
+    { nome: "Helena", desc: "a advogada da família", cor: "#e9ecef" },
   ];
-  const ARMAS = ["Veneno", "Faca de cozinha", "Tesoura de poda", "Estatueta de bronze", "Taco de golfe", "Gravata de seda"];
+  const ARMAS = ["Veneno", "Faca de cozinha", "Tesoura de poda", "Estatueta de bronze", "Taco de golfe", "Gravata de seda",
+    // só no modo difícil
+    "Atiçador da lareira", "Bola de cristal", "Chave de roda"];
 
-  // cartas: "s0".."s5" (suspeitos), "a0".."a5" (armas), "c:<id>" (cômodos)
+  // modos: quantos suspeitos e armas entram (os primeiros da lista); os cômodos são sempre os 9
+  const MODOS = {
+    normal:  { nome: "Normal",  qtd: 6, desc: "6 suspeitos, 6 armas e 9 cômodos." },
+    dificil: { nome: "Difícil", qtd: 9, desc: "9 suspeitos, 9 armas e 9 cômodos. Mais pistas para cruzar!" },
+  };
+  // a carta entra no jogo desse modo?
+  const noModo = (carta, modo) => carta.startsWith("c:") || +carta.slice(1) < (MODOS[modo] || MODOS.normal).qtd;
+  // letra que aparece no peão
+  const letra = (s) => s.nome.replace(/^(Dona|Seu|Dr\.|Madame) /, "").charAt(0);
+
+  // cartas: "s0".."s8" (suspeitos), "a0".."a8" (armas), "c:<id>" (cômodos)
+  // arte de cada carta: Img/ImagemMansao/cartas/<arquivo>.png (se não existir, o jogo mostra só o nome)
+  //   cômodos  : o id do cômodo (cozinha.png, jantar.png…)
+  //   suspeitos e armas: o nome sem acento, em minúsculas, com hífens (dona-gloria.png, faca-de-cozinha.png…)
+  const PASTA = "Img/ImagemMansao/cartas/";
+  const arquivo = (nome) => nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const CARTAS = {};
-  SUSPEITOS.forEach((s, i) => (CARTAS["s" + i] = { tipo: "s", nome: s.nome }));
-  ARMAS.forEach((a, i) => (CARTAS["a" + i] = { tipo: "a", nome: a }));
-  Object.entries(COMODOS).forEach(([id, c]) => (CARTAS["c:" + id] = { tipo: "c", nome: c.nome }));
+  // PC usa a arte original; celular usa a cópia leve da pasta mobile/
+  const imagens = (nome) => ({ img: PASTA + nome + ".png", imgMobile: PASTA + "mobile/" + nome + ".webp" });
+  SUSPEITOS.forEach((s, i) => (CARTAS["s" + i] = { tipo: "s", nome: s.nome, ...imagens(arquivo(s.nome)) }));
+  ARMAS.forEach((a, i) => (CARTAS["a" + i] = { tipo: "a", nome: a, ...imagens(arquivo(a)) }));
+  Object.entries(COMODOS).forEach(([id, c]) => (CARTAS["c:" + id] = { tipo: "c", nome: c.nome, ...imagens(id) }));
 
   // ---------- grafo ----------
   const k = (x, y) => x + "," + y;
@@ -107,5 +130,5 @@
     return { casas, salas };
   }
 
-  window.MANSAO = { N, COMODOS, CORREDORES, PORTAS, PASSAGENS, INICIO, SUSPEITOS, ARMAS, CARTAS, andaveis, alcance, k };
+  window.MANSAO = { N, COMODOS, CORREDORES, PORTAS, PASSAGENS, INICIO, SUSPEITOS, ARMAS, MODOS, noModo, letra, CARTAS, andaveis, alcance, k };
 })();

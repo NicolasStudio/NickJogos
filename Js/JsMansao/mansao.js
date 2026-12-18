@@ -5,13 +5,14 @@
 //  na mesma área "rooms" — as salas deste jogo são marcadas com jogo: "mansao".
 //
 //  rooms/{CÓDIGO}
-//    jogo, host, status ("lobby" | "game"), createdAt
+//    jogo, host, status ("lobby" | "game"), modo ("normal" | "dificil"), createdAt
 //    players : { id: { name, at, pub } }    pub = chave pública (ECDH) do jogador
 //    chat    : { chave: { id, t } }
 //    game    : {
-//      id, roster: { id: { name, peao } }, ordem: [ids], vez, fase, dados, passos,
+//      id, modo, roster: { id: { name, peao } }, ordem: [ids], vez, fase, dados, passos,
 //      hostPub, cofre (sorteio inteiro, cifrado só para o host), maos: { id: cartas cifradas para o dono },
 //      pos: { id: { x, y } | { sala } }, trazidos: { id: true },
+//      neutros: { "s7": { sala } }   (suspeitos sem jogador que foram citados num palpite)
 //      nPal, palpite: { por, s, a, c, fila: [ids], i, mostrou, carta (cifrada para quem palpitou), ninguem },
 //      acusacao: { por, s, a, c }, resposta: { por, caixa }, eliminados: { id: true },
 //      reveladas: { id: [cartas] }   (cartas de quem saiu, abertas para todos)
@@ -38,6 +39,12 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const nomeCarta = (c) => (M.CARTAS[c] ? M.CARTAS[c].nome : "?");
+  // carta com a arte; se a imagem não existir, fica só o nome escrito
+  const htmlCarta = (c, cls = "") => {
+    const k = M.CARTAS[c];
+    if (!k) return "";
+    return `<div class="carta carta-${k.tipo} tem-img ${cls}" title="${esc(k.nome)}"><picture><source media="(max-width: 900px)" srcset="${k.imgMobile}" type="image/webp"><img src="${k.img}" alt="${esc(k.nome)}" loading="lazy" onerror="this.closest('.carta').classList.remove('tem-img');this.parentNode.remove()"></picture><span>${esc(k.nome)}</span></div>`;
+  };
   const lista = (v) => (Array.isArray(v) ? v.filter((x) => x != null) : Object.values(v || {}));
 
   const pid = sessionStorage.getItem("mansao-pid") || (() => {
@@ -161,7 +168,7 @@
     for (let i = 0; i < 8; i++) {
       const c = genCode();
       const res = await db.ref("rooms/" + c).transaction((cur) => (cur ? undefined : {
-        jogo: JOGO, host: pid, status: "lobby", createdAt: firebase.database.ServerValue.TIMESTAMP,
+        jogo: JOGO, host: pid, status: "lobby", modo: "normal", createdAt: firebase.database.ServerValue.TIMESTAMP,
       }));
       if (res.committed) return entrar(c);
     }
@@ -235,12 +242,18 @@
     $("salaJogadores").innerHTML = ids.map((id, i) => {
       const p = players()[id], s = M.SUSPEITOS[i];
       return `<li class="${id === pid ? "eu" : ""}">
-        <span class="peao-mini" style="--c:${s.cor}">${esc(s.nome.replace(/^(Dona|Seu|Dr\.) /, "").charAt(0))}</span>
+        <span class="peao-mini" style="--c:${s.cor}">${esc(M.letra(s))}</span>
         <span><b>${esc(p.name || "?")}</b><small>joga com ${esc(s.nome)}, ${esc(s.desc)}</small></span>
         ${id === room.host ? '<span class="tag" title="Host da sala">👑</span>' : ""}
         ${id === pid ? '<span class="tag voce">você</span>' : ""}
       </li>`;
     }).join("");
+    const modo = M.MODOS[room.modo] ? room.modo : "normal";
+    document.querySelectorAll("#modoOpcoes [data-modo]").forEach((b) => {
+      b.classList.toggle("on", b.dataset.modo === modo);
+      b.disabled = !host;
+    });
+    $("modoDesc").textContent = M.MODOS[modo].desc + (host ? "" : " (o host escolhe o modo)");
     const pronto = ids.length >= 2 && ids.every((id) => players()[id].pub);
     $("btnIniciar").classList.toggle("escondido", !host);
     $("btnIniciar").disabled = !pronto;
@@ -256,11 +269,17 @@
     if (ids.length < 2) return;
     $("btnIniciar").disabled = true;
     const { pub: hostPub } = await chaves();
-    const suspeitos = shuffle(M.SUSPEITOS.map((_, i) => "s" + i)), armas = shuffle(M.ARMAS.map((_, i) => "a" + i)), comodos = shuffle(SALAS.map((s) => "c:" + s));
+    const modo = M.MODOS[room.modo] ? room.modo : "normal";
+    const suspeitos = shuffle(M.SUSPEITOS.map((_, i) => "s" + i).filter((c) => M.noModo(c, modo)));
+    const armas = shuffle(M.ARMAS.map((_, i) => "a" + i).filter((c) => M.noModo(c, modo)));
+    const comodos = shuffle(SALAS.map((s) => "c:" + s));
     const sol = { s: suspeitos.pop(), a: armas.pop(), c: comodos.pop() };
-    const resto = shuffle([...suspeitos, ...armas, ...comodos]), maos = {};
+    // distribui monte por monte (suspeitos, depois armas, depois cômodos), em rodízio contínuo:
+    // cada monte fica dividido por igual (diferença máxima de 1 carta), e quem ficou com uma
+    // a menos num monte é o primeiro a receber no monte seguinte, então o total também fica igual
+    const maos = {}, comeco = Math.floor(Math.random() * ids.length);
     ids.forEach((id) => (maos[id] = []));
-    resto.forEach((c, i) => maos[ids[i % ids.length]].push(c));
+    [...suspeitos, ...armas, ...comodos].forEach((c, i) => maos[ids[(comeco + i) % ids.length]].push(c));
     const roster = {}, pos = {}, maosCifradas = {};
     for (let i = 0; i < ids.length; i++) {
       const id = ids[i];
@@ -273,9 +292,9 @@
     await ref.update({
       status: "game", chat: null,
       game: {
-        id: gameId, roster, ordem: ids, vez: 0, fase: "rolar", pos, hostPub,
+        id: gameId, modo, roster, ordem: ids, vez: 0, fase: "rolar", pos, hostPub,
         cofre: await cifrar(hostPub, cofreHost), maos: maosCifradas, nPal: 0,
-        log: { a: { t: "🔎 Um crime aconteceu na mansão! Descubra quem foi, com qual arma e em qual cômodo.", em: agora() } },
+        log: { a: { t: `🔎 Um crime aconteceu na mansão! Descubra quem foi, com qual arma e em qual cômodo. (Modo ${M.MODOS[modo].nome}: ${M.MODOS[modo].desc})`, em: agora() } },
       },
     });
   }
@@ -307,6 +326,7 @@
     renderLog(g);
     renderChat();
     acoesAutomaticas(g);
+    if (!caixaAberta()) boasVindas(g);
   }
 
   // ----- Tabuleiro -----
@@ -318,13 +338,16 @@
     }).join("");
   }
 
+  // peças no tabuleiro: os jogadores e os suspeitos sem jogador que foram citados ("n-s7")
+  const pecas = (g) => [...g.ordem, ...Object.keys(g.neutros || {}).map((s) => "n-" + s)];
+  const posDe = (g, id) => (id.startsWith("n-") ? (g.neutros || {})[id.slice(2)] : g.pos[id]);
   function casaDoPeao(g, id) {
-    const p = g.pos[id];
+    const p = posDe(g, id);
     if (!p) return null;
     if (p.sala) {
       const rects = M.COMODOS[p.sala].rects;
       const [x1, y1, x2, y2] = rects.reduce((a, r) => ((r[2] - r[0]) * (r[3] - r[1]) > (a[2] - a[0]) * (a[3] - a[1]) ? r : a));
-      const juntos = g.ordem.filter((o) => g.pos[o] && g.pos[o].sala === p.sala), k = juntos.indexOf(id);
+      const juntos = pecas(g).filter((o) => { const q = posDe(g, o); return q && q.sala === p.sala; }), k = juntos.indexOf(id);
       const cx = (x1 + x2 + 1) / 2, cy = (y1 + y2 + 1) / 2;
       return [cx + ((k % 3) - 1) * 1.3 - 0.5, cy + (Math.floor(k / 3) - 0.5) * 1.3 - 0.5 + 0.6];
     }
@@ -350,24 +373,27 @@
     $("alvos").innerHTML = alvos;
     $("tabuleiro").classList.toggle("movendo", !!al);
     // peões: reaproveita os elementos para a transição animar o movimento
-    g.ordem.forEach((id) => {
+    pecas(g).forEach((id) => {
       let el = $("peao-" + id);
-      const s = suspeitoDe(id);
+      const neutro = id.startsWith("n-");
+      const s = neutro ? M.SUSPEITOS[+id.slice(3)] : suspeitoDe(id);
       if (!el) {
         el = document.createElement("span");
-        el.id = "peao-" + id; el.className = "peao";
+        el.id = "peao-" + id; el.className = "peao" + (neutro ? " neutro" : "");
         el.style.setProperty("--c", s.cor);
-        el.textContent = s.nome.replace(/^(Dona|Seu|Dr\.) /, "").charAt(0);
+        el.textContent = M.letra(s);
         $("peoes").appendChild(el);
       }
       const xy = casaDoPeao(g, id);
+      if (neutro) { el.title = `${s.nome} (sem jogador)`; if (xy) { el.style.left = pct(xy[0]); el.style.top = pct(xy[1]); } return; }
       el.title = `${room.game.roster[id].name} (${s.nome})`;
       el.classList.toggle("vez", daVez(g) === id && g.fase !== "fim");
       el.classList.toggle("fora", !presente(id) || !!(g.eliminados && g.eliminados[id]));
       el.classList.toggle("eu", id === pid);
       if (xy) { el.style.left = pct(xy[0]); el.style.top = pct(xy[1]); }
     });
-    [...$("peoes").children].forEach((el) => { if (!g.ordem.includes(el.id.slice(5))) el.remove(); });
+    const ids = pecas(g);
+    [...$("peoes").children].forEach((el) => { if (!ids.includes(el.id.slice(5))) el.remove(); });
   }
 
   $("tabuleiro").addEventListener("click", (e) => {
@@ -379,6 +405,67 @@
     const sala = [...al.salas.keys()].find((s) => M.COMODOS[s].rects.some(([x1, y1, x2, y2]) => x >= x1 && x <= x2 && y >= y1 && y <= y2));
     if (sala) mover(g, { sala });
   });
+
+  // ----- Guia de regras (sala de espera e botão "?") -----
+  const GUIA = `
+    <div class="guia">
+      <div class="guia-passo"><span>🎯</span><div><b>O objetivo</b>
+        <p>Antes de começar, o jogo esconde 3 cartas num envelope: <b>quem</b> foi, <b>com qual arma</b> e <b>em qual cômodo</b>. Ganha quem descobrir as três primeiro.</p></div></div>
+      <div class="guia-passo"><span>🃏</span><div><b>Suas cartas</b>
+        <p>O resto das cartas é dividido entre os detetives. As que estão na sua mão <b>não estão no envelope</b>, e por isso já aparecem riscadas no seu <b>Bloco</b>.</p></div></div>
+      <div class="guia-passo"><span>🎲</span><div><b>Na sua vez: role e ande</b>
+        <p>Role 2 dados e ande até essa quantidade de casas. As casas que brilham são onde você pode parar. Para entrar num cômodo, passe pela <b>porta</b>. Entrar encerra o movimento, mesmo que sobrem pontos.</p>
+        <p class="guia-extra">🚪 Atalho: de dentro de um cômodo, dá para ir direto a um cômodo <b>vizinho</b> gastando só 1 ponto.</p></div></div>
+      <div class="guia-passo"><span>💬</span><div><b>Dentro de um cômodo: dê um palpite</b>
+        <p>Diga quem foi e com qual arma. O cômodo é sempre aquele em que você está. O peão do suspeito é levado para lá.</p>
+        <p>Os outros detetives conferem as cartas, em ordem. O primeiro que tiver <b>alguma das 3</b> mostra uma delas <b>só para você</b>. Os outros só ficam sabendo que alguém mostrou, mas não qual carta.</p></div></div>
+      <div class="guia-passo"><span>📝</span><div><b>Anote no Bloco</b>
+        <p>Toque num item para marcar: ✗ não é, ? desconfio, ✓ certeza. As cartas que te mostrarem são riscadas sozinhas. Se ninguém mostrar nada, essas cartas podem estar no envelope!</p></div></div>
+      <div class="guia-passo"><span>⚖️</span><div><b>Acuse quando tiver certeza</b>
+        <p>Na sua vez, aperte <b>Acusar</b> (não precisa estar no cômodo). Acertou as 3, venceu! Errou, você vê a resposta e sai da disputa, mas continua mostrando suas cartas para os outros.</p></div></div>
+      <p class="guia-dica">💡 <b>Dica de detetive:</b> coloque no palpite uma carta que você já tem. Assim, se alguém mostrar algo, você sabe que é uma das outras duas.</p>
+    </div>`;
+  $("guiaSala").innerHTML = GUIA;
+  const abrirRegras = () => caixa(`<h2>📜 Como jogar</h2>${GUIA}`, [{ txt: "Entendi", val: true }]);
+  $("btnRegras").addEventListener("click", abrirRegras);
+
+  // boas-vindas: aparece uma vez por partida, quando ela começa
+  function boasVindas(g) {
+    const chave = "mansao-boasvindas-" + g.id;
+    if (sessionStorage.getItem(chave) || g.fase === "fim") return;
+    sessionStorage.setItem(chave, "1");
+    const s = suspeitoDe(pid), vez = daVez(g);
+    caixa(`<img class="icone-lupa" src="Img/ImagemMansao/icone.png" alt=""><h2>O caso começou!</h2>
+      <p>Você é <span class="peao-mini" style="--c:${s.cor}"></span> <b>${esc(s.nome)}</b>. Seu peão é a bolinha dessa cor no tabuleiro.</p>
+      <ol class="boas-vindas">
+        <li>Modo <b>${M.MODOS[g.modo || "normal"].nome}</b>: ${M.MODOS[g.modo || "normal"].desc}</li>
+        <li>Veja suas cartas na aba <b>Cartas</b>. Elas <b>não</b> estão no envelope.</li>
+        <li>Na sua vez, <b>role os dados</b> e vá até um cômodo.</li>
+        <li>No cômodo, dê um <b>palpite</b> e veja quem te mostra uma carta.</li>
+        <li>Quando souber quem, com o quê e onde, <b>acuse</b>!</li>
+      </ol>
+      <p class="nota">${vez === pid ? "Você começa!" : `Quem começa é ${nomeDe(vez)}.`} Toque em <b>?</b> a qualquer momento para ver as regras.</p>`,
+      [{ txt: "Ver regras completas", cls: "sec", val: "regras" }, { txt: "Vamos lá!", val: true }])
+      .then((v) => { if (v === "regras") abrirRegras(); });
+  }
+
+  // dica curta embaixo do texto da vez, para quem está aprendendo
+  function dicaDaVez(g) {
+    const eu = minhaVez(g), elim = (g.eliminados || {})[pid], posEu = g.pos[pid] || {};
+    if (g.fase === "fim") return "";
+    if (elim) return "Você ainda ajuda: quando alguém palpitar uma carta sua, você mostra.";
+    if (!eu) {
+      if (g.fase === "refutar" && g.palpite && g.palpite.fila[g.palpite.i] === pid) return "Se tiver mais de uma das cartas, escolha qual mostrar. Só quem palpitou vai ver.";
+      if (g.fase === "refutar" || g.fase === "visto") return "Preste atenção: se alguém mostrou uma carta, ela é uma das três do palpite.";
+      return "Enquanto espera, organize seu Bloco: marque ? no que você desconfia.";
+    }
+    if (g.fase === "rolar") return posEu.sala ? "Para palpitar de novo, vá para outro cômodo. De um cômodo vizinho dá para passar gastando só 1 ponto."
+      : "Só dá para dar palpite dentro de um cômodo. Escolha um que ainda não visitou.";
+    if (g.fase === "mover") return "As casas brilhando são onde dá para parar. Toque num cômodo destacado para entrar nele.";
+    if (g.fase === "palpite") return "Escolha um suspeito e uma arma que você ainda não riscou. Quem tiver uma das cartas mostra só para você.";
+    if (g.fase === "visto") return "A carta vai ser riscada no seu Bloco automaticamente.";
+    return "";
+  }
 
   // ----- Painel da vez -----
   const DADO = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
@@ -421,6 +508,9 @@
     }
     $("vezTexto").innerHTML = txt;
     $("vezBotoes").innerHTML = botoes;
+    const dica = dicaDaVez(g);
+    $("vezDica").innerHTML = dica ? "💡 " + dica : "";
+    $("vezDica").classList.toggle("escondido", !dica);
   }
 
   function textoPalpite(p) {
@@ -484,7 +574,8 @@
   }
 
   // ----- Palpite -----
-  const opcoes = (tipo, sel) => Object.entries(M.CARTAS).filter(([, c]) => c.tipo === tipo)
+  const cartasDoJogo = (tipo) => Object.entries(M.CARTAS).filter(([id, c]) => c.tipo === tipo && M.noModo(id, (room.game && room.game.modo) || "normal"));
+  const opcoes = (tipo, sel) => cartasDoJogo(tipo)
     .map(([id, c]) => `<option value="${id}" ${id === sel ? "selected" : ""}>${esc(c.nome)}</option>`).join("");
 
   async function abrirPalpite(g) {
@@ -510,6 +601,7 @@
     // o suspeito citado, se for o peão de alguém, é levado para o cômodo
     const alvo = g.ordem.find((id) => "s" + g.roster[id].peao === s);
     if (alvo && alvo !== pid) { up["pos/" + alvo] = { sala: c.slice(2) }; up["trazidos/" + alvo] = true; }
+    else if (!alvo) up["neutros/" + s] = { sala: c.slice(2) };   // suspeito sem jogador também aparece no cômodo
     ref.child("game").update(up);
     log(`🕵️ ${g.roster[pid].name} acha que foi ${nomeCarta(s)}, com ${nomeCarta(a)}, em ${nomeCarta(c)}.`);
   }
@@ -563,7 +655,7 @@
         marcarBloco(g, carta, "x");
       }
       html = `<div class="caixa-icone">🃏</div><h2>${nomeDe(p.mostrou)} te mostrou:</h2>
-        ${carta ? `<div class="carta carta-${M.CARTAS[carta].tipo} grande">${esc(nomeCarta(carta))}</div><p>Então essa carta <b>não</b> está no envelope. Já marquei no seu bloco.</p>` : "<p>Não deu para abrir a carta.</p>"}`;
+        ${carta ? `${htmlCarta(carta, "grande")}<p>Então essa carta <b>não</b> está no envelope. Já marquei no seu bloco.</p>` : "<p>Não deu para abrir a carta.</p>"}`;
     }
     await caixa(html, [{ txt: "Entendi", val: true }], { fechavel: false });
     const atual = room && room.game;
@@ -677,7 +769,7 @@
     }).join("");
     if (g.fase === "fim" && g.solucao) {
       $("solucao").classList.remove("escondido");
-      $("solucao").innerHTML = `<small>Envelope</small>${["s", "a", "c"].map((t) => `<div class="carta carta-${t}">${esc(nomeCarta(g.solucao[t]))}</div>`).join("")}`;
+      $("solucao").innerHTML = `<small>Envelope</small>${["s", "a", "c"].map((t) => htmlCarta(g.solucao[t])).join("")}`;
     } else $("solucao").classList.add("escondido");
     verificarResposta(g);
   }
@@ -686,7 +778,7 @@
     if (!minhaMao || maoDoJogo !== g.id) { $("minhasCartas").innerHTML = '<span class="nota">Abrindo suas cartas…</span>'; return; }
     const ordem = { s: 0, a: 1, c: 2 };
     $("minhasCartas").innerHTML = [...minhaMao].sort((a, b) => ordem[M.CARTAS[a].tipo] - ordem[M.CARTAS[b].tipo])
-      .map((c) => `<div class="carta carta-${M.CARTAS[c].tipo}">${esc(nomeCarta(c))}</div>`).join("");
+      .map((c) => htmlCarta(c)).join("");
     const rev = Object.entries(g.reveladas || {});
     $("reveladas").innerHTML = rev.length ? `<small>Cartas de quem saiu (todos veem):</small>` + rev.map(([id, cs]) =>
       `<div class="rev-linha"><b>${nomeDe(id)}:</b> ${lista(cs).map((c) => `<span class="carta-mini carta-${M.CARTAS[c].tipo}">${esc(nomeCarta(c))}</span>`).join("")}</div>`).join("") : "";
@@ -702,7 +794,7 @@
   function renderBloco(g) {
     const b = lerBloco(g), minhas = new Set(maoDoJogo === g.id && minhaMao ? minhaMao : []);
     const reveladas = new Set(Object.values(g.reveladas || {}).flatMap(lista));
-    const secao = (tipo, titulo) => `<h4>${titulo}</h4>` + Object.entries(M.CARTAS).filter(([, c]) => c.tipo === tipo).map(([id, c]) => {
+    const secao = (tipo, titulo) => `<h4>${titulo}</h4>` + cartasDoJogo(tipo).map(([id, c]) => {
       const auto = minhas.has(id) ? "minha" : reveladas.has(id) ? "aberta" : "";
       const v = auto ? "x" : b[id] || "";
       const dica = minhas.has(id) ? "está na sua mão" : reveladas.has(id) ? "carta de quem saiu" : mostrado[id] ? `${esc(mostrado[id])} mostrou` : "";
@@ -757,6 +849,10 @@
     const link = location.origin + location.pathname + "?sala=" + code;
     try { await navigator.clipboard.writeText(link); toast("Convite copiado! Mande o link para seus amigos."); }
     catch { prompt("Copie o link do convite:", link); }
+  });
+  $("modoOpcoes").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-modo]");
+    if (b && ref && isHost() && room.status === "lobby") ref.child("modo").set(b.dataset.modo);
   });
   $("btnIniciar").addEventListener("click", () => iniciarPartida().catch((e) => { toast("Não foi possível iniciar: " + e.message); $("btnIniciar").disabled = false; }));
   ["btnSairSala", "btnSairJogo"].forEach((id) => $(id).addEventListener("click", confirmarSaida));
