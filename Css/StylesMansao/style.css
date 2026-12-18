@@ -43,6 +43,10 @@ main.container {
   letter-spacing: 1px;
   text-shadow: 0 3px 0 #000, 0 0 24px rgba(217, 164, 65, 0.35);
 }
+/* ícone da lupa: a imagem tem fundo preto; no título ele some no fundo escuro (lighten),
+   e o enquadramento quadrado é feito só pelo CSS (object-fit), sem mexer no arquivo */
+.titulo-icone { height: 1.3em; aspect-ratio: 1; object-fit: cover; vertical-align: -0.28em; mix-blend-mode: lighten; }
+.icone-lupa { display: block; width: 84px; aspect-ratio: 1; object-fit: cover; border-radius: 50%; margin: 0 auto 8px; border: 3px solid var(--ouro); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
 .subtitulo { margin-top: 8px; opacity: 0.85; font-weight: 700; }
 body.jogando main.container { padding-top: 12px; }
 body.jogando .topo { margin-bottom: 10px; }
@@ -106,6 +110,34 @@ body.jogando .subtitulo { display: none; }
 .sala-status { margin-top: 16px; font-weight: 800; text-align: center; min-height: 1.3em; }
 .sala-acoes { display: flex; justify-content: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
 .nota { font-size: 0.82rem; opacity: 0.75; margin-bottom: 8px; }
+.modo-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modo-btn {
+  font: inherit; color: var(--tinta); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 10px; background: #fff; border: 2px solid var(--tinta); border-radius: 10px; opacity: 0.6; transition: opacity 0.15s, transform 0.1s;
+}
+.modo-btn b { font-family: var(--serif); font-size: 1.05rem; }
+.modo-btn small { font-weight: 700; opacity: 0.75; }
+.modo-btn.on { opacity: 1; background: #fff6de; border-color: var(--vinho); box-shadow: 0 0 0 3px var(--ouro); }
+.modo-btn:not(:disabled):hover { opacity: 1; transform: translateY(-1px); }
+.modo-btn:disabled { cursor: default; }
+.modo-desc { margin-top: 6px; font-size: 0.85rem; font-weight: 700; opacity: 0.75; text-align: center; }
+
+/* ---------- Guia de regras ---------- */
+#tela-sala { flex-direction: column; align-items: center; gap: 16px; }
+.guia { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+.guia-passo { display: flex; gap: 12px; align-items: flex-start; }
+.guia-passo > span { font-size: 1.6rem; line-height: 1; flex-shrink: 0; width: 34px; text-align: center; }
+.guia-passo > div > b { font-family: var(--serif); font-size: 1rem; color: var(--vinho); }
+.guia-passo p { font-size: 0.92rem; margin-top: 3px; }
+.guia-extra { background: #fff6de; border-left: 3px solid var(--ouro); padding: 4px 8px; border-radius: 4px; }
+.guia-dica { background: var(--tinta); color: var(--papel); padding: 10px 12px; border-radius: 8px; font-size: 0.9rem; }
+.guia-dica b { color: var(--ouro); }
+.modal-caixa:has(.guia) { max-width: 620px; max-height: 88vh; overflow-y: auto; }
+.modal-caixa:has(.guia) h2 { font-family: var(--serif); margin-bottom: 12px; }
+.boas-vindas { text-align: left; margin: 12px 0 10px 22px; display: flex; flex-direction: column; gap: 6px; }
+.vez-dir { display: flex; align-items: center; gap: 8px; }
+.botao.ajuda { width: 32px; height: 32px; padding: 0; border-radius: 50%; }
+.vez-dica { font-size: 0.82rem; background: #fff6de; border-left: 3px solid var(--ouro); padding: 5px 8px; border-radius: 4px; margin-bottom: 8px; }
 
 .peao-mini {
   width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; display: inline-grid; place-items: center;
@@ -158,6 +190,8 @@ body.jogando .subtitulo { display: none; }
   z-index: 2;
 }
 .peao.eu { border-color: #fff; }
+/* suspeito sem jogador, trazido por um palpite */
+.peao.neutro { border-style: dashed; opacity: 0.85; }
 .peao.vez { animation: pulo 0.8s ease-in-out infinite alternate; z-index: 3; }
 .peao.fora { opacity: 0.4; filter: grayscale(1); }
 @keyframes pulo { to { transform: translateY(-18%) scale(1.08); } }
@@ -197,6 +231,17 @@ body.jogando .subtitulo { display: none; }
 .carta-s { background: linear-gradient(#fde2e4, #fff); }
 .carta-a { background: linear-gradient(#e3ecff, #fff); }
 .carta-c { background: linear-gradient(#e1f3e6, #fff); }
+/* carta com arte: a imagem ocupa a carta toda e o nome fica só para leitores de tela */
+.carta.tem-img { padding: 0; min-width: 0; min-height: 0; width: 96px; aspect-ratio: 2 / 3; background: none; border: none; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35); border-radius: 6px; overflow: hidden; }
+.carta.tem-img picture { display: block; width: 100%; height: 100%; }
+.carta.tem-img img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.carta.tem-img span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.carta.tem-img.grande { width: 220px; min-height: 0; margin: 12px auto; }
+.solucao .carta.tem-img { width: 84px; }
+/* na mão, toda carta tem o formato de carta (2:3), com ou sem arte */
+.cartas .carta { width: 96px; min-width: 0; min-height: 0; aspect-ratio: 2 / 3; }
+.cartas .carta.tem-img { transition: transform 0.15s; }
+.cartas .carta.tem-img:hover { transform: translateY(-4px) scale(1.04); }
 .reveladas { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
 .carta-mini { display: inline-block; padding: 1px 6px; margin: 2px; border: 1px solid var(--tinta); border-radius: 5px; font-weight: 800; font-size: 0.75rem; }
 
