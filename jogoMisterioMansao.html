@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Nicolas de Almeida Sousa">
+    <title>NickJogos - Mistério na Mansão</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔎</text></svg>">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Nunito:wght@600;800;900&display=swap">
+    <link rel="stylesheet" href="Css/header.css">
+    <link rel="stylesheet" href="Css/footer.css">
+    <link rel="stylesheet" href="Css/StylesMansao/style.css">
+    <script src="Js/JsGeoChute/firebase-config.js"></script>
+    <script src="Js/JsMansao/tabuleiro.js" defer></script>
+    <script src="Js/JsMansao/mansao.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav class="navbar">
+                <a href="index.html" class="logo">
+                    <i class="fas fa-gamepad"></i>
+                    NickJogos
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="topo">
+            <h1 class="titulo">🔎 Mistério na Mansão</h1>
+            <p class="subtitulo">Quem foi? Com qual arma? Em qual cômodo? Investigue com seus amigos e resolva o caso.</p>
+        </div>
+
+        <!-- ===== INÍCIO ===== -->
+        <section class="tela" id="tela-inicio">
+            <div class="cartao inicio">
+                <div class="inicio-bloco">
+                    <h2 class="cartao-titulo"><i class="fas fa-users"></i> Jogar com amigos</h2>
+                    <p class="cartao-texto">Crie uma sala e mande o convite, ou entre com o código que seu amigo passou. De 2 a 6 detetives (o ideal é 3 ou mais).</p>
+                    <input type="text" class="campo" id="mpNome" maxlength="16" placeholder="Seu nome" autocomplete="off" aria-label="Seu nome">
+                    <button class="botao" id="btnCriar"><i class="fas fa-plus"></i> Criar sala</button>
+                    <div class="entrar-linha">
+                        <input type="text" class="campo codigo" id="mpCodigo" maxlength="5" placeholder="CÓDIGO" autocomplete="off" aria-label="Código da sala">
+                        <button class="botao sec" id="btnEntrar"><i class="fas fa-arrow-right"></i> Entrar</button>
+                    </div>
+                </div>
+                <div class="divisor"><span>como joga</span></div>
+                <div class="inicio-bloco regras">
+                    <ol>
+                        <li>Um <b>suspeito</b>, uma <b>arma</b> e um <b>cômodo</b> são sorteados e escondidos no envelope. O resto das cartas é dividido entre os jogadores.</li>
+                        <li>Na sua vez, <b>role os dados</b> e ande pelos corredores até um cômodo.</li>
+                        <li>Dentro de um cômodo, dê um <b>palpite</b>: "foi tal pessoa, com tal arma, aqui". O próximo jogador que tiver uma dessas cartas mostra <b>só para você</b>.</li>
+                        <li>Anote tudo no seu <b>bloco</b>. Quando tiver certeza, faça a <b>acusação</b>. Acertou, venceu! Errou, está fora.</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== SALA ===== -->
+        <section class="tela escondido" id="tela-sala">
+            <div class="cartao sala">
+                <div class="sala-topo">
+                    <div>
+                        <small>Código da sala</small>
+                        <b class="sala-codigo" id="salaCodigo">-----</b>
+                    </div>
+                    <button class="botao sec mini" id="btnConvite"><i class="fas fa-link"></i> Copiar convite</button>
+                </div>
+                <h3 class="cartao-sub">Detetives (<span id="salaQtd">0</span>/6)</h3>
+                <ul class="jogadores" id="salaJogadores"></ul>
+                <p class="sala-status" id="salaStatus"></p>
+                <div class="sala-acoes">
+                    <button class="botao" id="btnIniciar"><i class="fas fa-play"></i> Iniciar partida</button>
+                    <button class="botao sec" id="btnSairSala"><i class="fas fa-xmark"></i> Sair</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== PARTIDA ===== -->
+        <section class="tela escondido" id="tela-jogo">
+            <div class="mesa">
+                <div class="tabuleiro" id="tabuleiro">
+                    <img src="Img/ImagemMansao/tabuleiro.png" alt="Tabuleiro: mansão vista de cima, com jardim, piscina e nove cômodos" draggable="false">
+                    <div class="camada" id="rotulos"></div>
+                    <div class="camada" id="alvos"></div>
+                    <div class="camada" id="peoes"></div>
+                </div>
+
+                <aside class="lado">
+                    <div class="painel vez">
+                        <div class="vez-topo">
+                            <h2 id="vezQuem">Vez de…</h2>
+                            <div class="dados" id="dados"></div>
+                        </div>
+                        <p class="vez-texto" id="vezTexto"></p>
+                        <div class="vez-botoes" id="vezBotoes"></div>
+                    </div>
+
+                    <div class="painel">
+                        <ul class="lista-jogadores" id="listaJogadores"></ul>
+                        <div class="solucao escondido" id="solucao"></div>
+                    </div>
+
+                    <div class="painel abas-painel">
+                        <div class="abas" role="tablist">
+                            <button class="aba on" data-aba="cartas"><i class="fas fa-layer-group"></i> Cartas</button>
+                            <button class="aba" data-aba="bloco"><i class="fas fa-clipboard-list"></i> Bloco</button>
+                            <button class="aba" data-aba="registro"><i class="fas fa-scroll"></i> Registro</button>
+                            <button class="aba" data-aba="conversa"><i class="fas fa-comments"></i> Chat</button>
+                        </div>
+                        <div class="aba-conteudo" id="aba-cartas">
+                            <p class="nota">Suas cartas (ninguém mais vê). Elas <b>não</b> estão no envelope.</p>
+                            <div class="cartas" id="minhasCartas"></div>
+                            <div class="reveladas" id="reveladas"></div>
+                        </div>
+                        <div class="aba-conteudo escondido" id="aba-bloco">
+                            <p class="nota">Clique para marcar: ✗ descartado · ? suspeita · ✓ certeza.</p>
+                            <div class="bloco" id="bloco"></div>
+                        </div>
+                        <div class="aba-conteudo escondido" id="aba-registro">
+                            <ul class="log" id="log"></ul>
+                        </div>
+                        <div class="aba-conteudo escondido" id="aba-conversa">
+                            <ul class="chat" id="chat"></ul>
+                            <form class="chat-form" id="formChat" autocomplete="off">
+                                <input type="text" class="campo" id="chatTexto" maxlength="140" placeholder="Escreva uma mensagem…" aria-label="Mensagem">
+                                <button class="botao mini" aria-label="Enviar"><i class="fas fa-paper-plane"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                    <button class="botao sec mini sair-jogo" id="btnSairJogo"><i class="fas fa-xmark"></i> Sair da partida</button>
+                </aside>
+            </div>
+        </section>
+    </main>
+
+    <div class="toast" id="toast"></div>
+    <div class="modal escondido" id="caixa" role="dialog" aria-modal="true">
+        <div class="modal-caixa cartao">
+            <div id="caixaConteudo"></div>
+            <div class="modal-botoes" id="caixaBotoes"></div>
+        </div>
+    </div>
+
+    <footer class="game-footer">
+        <div class="footer-content">
+            <p>© 2026 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
+            <p>Projeto acadêmico sem fins lucrativos</p>
+        </div>
+    </footer>
+</body>
+</html>
