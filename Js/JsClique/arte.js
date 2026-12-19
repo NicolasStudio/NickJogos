@@ -73,10 +73,20 @@
   // imagens de verdade (quando houver), uma por forma
   const imagens = {};
   const imgDe = (id, est) => imagens[id + ":" + est];
+  const preparando = {};   // imagens com fundo escuro sendo limpas (ver "fundoEscuro" em dados.js)
   for (const [id, e] of Object.entries(CS.ESPECIES)) {
     (e.imagens || []).forEach((src, est) => {
       if (!src) return;
-      const img = new Image(); img.src = src; img.onload = () => (imagens[id + ":" + est] = img);
+      const k = id + ":" + est, limiar = (e.fundoEscuro || [])[est];
+      const img = new Image(); img.src = src;
+      if (!limiar) { img.onload = () => (imagens[k] = img); return; }
+      // fundo preto apagado só na tela (o arquivo fica igual); vira uma imagem nova para o <img> do álbum
+      preparando[k] = true;
+      img.onload = () => {
+        const limpa = new Image();
+        limpa.onload = () => { imagens[k] = limpa; delete preparando[k]; };
+        limpa.src = semFundo(img, limiar).toDataURL();
+      };
     });
   }
 
@@ -146,6 +156,7 @@
     const img = imgDe(id, est);
     if (img) return img.src;
     const src = (CS.ESPECIES[id].imagens || [])[est];
+    if (preparando[id + ":" + est]) return "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";   // limpando o fundo
     if (src) return src;                               // imagem ainda carregando: o <img> carrega sozinho
     const chave = id + ":" + est;
     if (cacheArte[chave]) return cacheArte[chave];

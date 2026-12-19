@@ -128,6 +128,29 @@ CS.ESPECIES = {
                formas: [{ nome: "Faisquinho", desc: "Coelhinho que solta faísca pelas orelhas quando fica animado. Ou seja: sempre." },
                         { nome: "Relampejo",  desc: "Pula tão rápido de uma moita para outra que deixa um risco de luz no ar." },
                         { nome: "Trovoelho",  desc: "Quando bate as patas no chão, o estrondo parece trovão e o pelo fica todo arrepiado." }] },
+  // ---- difíceis de fotografar (raros; os dois felinos/macacos quase não param quietos) ----
+  mico:      { tipos: ["planta"], hp: 64, atk: 22, def: 11, raridade: "rara", vel: 215, agitada: true,
+               imagens: ["Img/ImagemClique/criaturas/mico-1.png", "Img/ImagemClique/criaturas/mico-2.png", "Img/ImagemClique/criaturas/mico-3.png"],
+               formas: [{ nome: "Miquito",  desc: "Mico-leão de juba dourada com folhinhas brotando no pelo. Vive pulando de galho em galho na copa da mata." },
+                        { nome: "Micipó",   desc: "O rabo virou um cipó comprido. Se pendura nele e some entre as folhas num piscar de olhos." },
+                        { nome: "Copaleão", desc: "Rei da copa das árvores. Quando ruge, a mata inteira floresce em volta dele." }] },
+  capivara:  { tipos: ["agua"], hp: 76, atk: 19, def: 15, raridade: "rara", vel: 120,
+               imagens: ["Img/ImagemClique/criaturas/capivara-1.png", "Img/ImagemClique/criaturas/capivara-2.png", "Img/ImagemClique/criaturas/capivara-3.png"],
+               // capivara-1 veio com fundo preto: ele é apagado só na tela (brilho máx. 12 = preto puro)
+               fundoEscuro: [12, null, null],
+               formas: [{ nome: "Capivarinha",   desc: "Tranquila como toda capivara: passa o dia boiando no brejo, envolta numa marolinha." },
+                        { nome: "Ondivara",      desc: "O pelo virou onda. Quando mergulha, levanta água para todo lado." },
+                        { nome: "Maremotivara",  desc: "Calma… até alguém incomodar. Aí ela vira um maremoto de pelo e água." }] },
+  jaguatirica: { tipos: ["fogo"], hp: 60, atk: 25, def: 9, raridade: "rara", vel: 230, agitada: true,
+               imagens: ["Img/ImagemClique/criaturas/jaguatirica-1.png", "Img/ImagemClique/criaturas/jaguatirica-2.png", "Img/ImagemClique/criaturas/jaguatirica-3.png"],
+               formas: [{ nome: "Brasirica",   desc: "Filhote de jaguatirica com pintas de brasa. Corre pelo cerrado deixando faísca no capim seco." },
+                        { nome: "Chamatirica", desc: "O rabo pega fogo quando ela caça. Rápida demais para qualquer câmera comum." },
+                        { nome: "Jaguabrasa",  desc: "Senhora do cerrado em chamas. Onde ela pisa, o chão fica quente por horas." }] },
+  hipopotamo: { tipos: ["terra", "agua"], hp: 92, atk: 20, def: 19, raridade: "rara", vel: 80,
+               imagens: ["Img/ImagemClique/criaturas/hipopotamo-1.png", "Img/ImagemClique/criaturas/hipopotamo-2.png", "Img/ImagemClique/criaturas/hipopotamo-3.png"],
+               formas: [{ nome: "Lamapotinho", desc: "Filhote coberto de lama. Só aparece quando o brejo está bem atolado." },
+                        { nome: "Lamapótamo",  desc: "Afunda na lama até sumir. Só se vêem os olhos e as orelhas." },
+                        { nome: "Atolapótamo", desc: "Quando abre a boca, o lamaçal inteiro estremece. Quem chega perto fica atolado." }] },
 };
 // nome de cada espécie = nome da 1ª forma
 // zoom: aumenta na tela as artes que vêm com muita margem vazia (o arquivo não é alterado), uma por forma
@@ -144,6 +167,10 @@ CS.ESPECIES.joaninha.zoom = [1.35, 1.25, 1];
 CS.ESPECIES.totem.zoom = [1.25, 1.25, 1.15];
 CS.ESPECIES.coelho.zoom = [1.05, 1.2, 1.15];
 CS.ESPECIES.papagaio.zoom = [1.3, 1.3, 1];
+CS.ESPECIES.mico.zoom = [1.25, 1.2, 1.1];
+CS.ESPECIES.capivara.zoom = [1.25, 1.25, 1.1];
+CS.ESPECIES.jaguatirica.zoom = [1.45, 1.25, 1.1];
+CS.ESPECIES.hipopotamo.zoom = [1.45, 1.25, 1.1];
 CS.zoomArte = (id, est = 0) => (CS.ESPECIES[id].zoom || [])[est] || 1;
 // recorte: esconde sobras em volta do desenho (o arquivo não é alterado). Elipse em frações de um
 // quadrado com o lado maior da imagem: centro (cx, cy) e raios (rx, ry)
@@ -181,7 +208,7 @@ CS.CAMERAS = [
 ];
 CS.cameraAtual = () => CS.CAMERAS[Math.min((CS.estado && CS.estado.camera) || 0, CS.CAMERAS.length - 1)];
 
-CS.ORDEM = ["fogueirinha", "garoa", "brotinho", "folhuja", "enguinho", "rolabosta", "minhoca", "tatu", "gosma", "camelo", "mariposa", "arara", "joaninha", "totem", "coelho", "papagaio"];
+CS.ORDEM = ["fogueirinha", "garoa", "brotinho", "folhuja", "enguinho", "rolabosta", "minhoca", "tatu", "gosma", "camelo", "mariposa", "arara", "joaninha", "totem", "coelho", "papagaio", "mico", "capivara", "jaguatirica", "hipopotamo"];
 
 // folhas de sprites dos personagens (3 colunas × 4 linhas, ver arte.js)
 CS.PERSONAGENS = {

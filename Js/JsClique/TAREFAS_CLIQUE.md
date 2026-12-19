@@ -24,11 +24,12 @@ Legenda: [x] feito - [ ] pendente
 
 ## Feito
 - [x] Tela inicial, configurações e história com a Dona Ipê (nome + oncinha inicial)
-- [x] Mundo com 9 mapas: Vila, Trilha da Campina, Rio Grande, Mata Fechada, Encosta do Vulcão,
-      Lagoa Azul, Gruta da Mata, Caverna de Magma e Usina Velha
-- [x] 26 treinadores com sprite, que veem o jogador e vêm desafiar
+- [x] Mundo com 12 mapas: Vila, Trilha da Campina, Rio Grande, Mata Fechada, Encosta do Vulcão,
+      Lagoa Azul, Gruta da Mata, Caverna de Magma, Usina Velha, Brejo das Capivaras,
+      Copa da Mata e Cerrado em Brasa
+- [x] 32 treinadores com sprite, que veem o jogador e vêm desafiar
 - [x] Lia, Lu e o Guarda Severino saem do caminho depois de vencidos ou de liberar
-- [x] 16 Bichins, 9 tipos (com tipos duplos) e 3 formas de evolução cada
+- [x] 20 Bichins, 9 tipos (com tipos duplos) e 3 formas de evolução cada
 - [x] Bichins de um tipo só para Inseto (Pintinha), Pedra (Itazinho) e Raio (Faisquinho)
 - [x] Pintinha agitada (difícil de fotografar) e Itazinho difícil de achar (Clareira do Totem, na Mata Fechada)
 - [x] Encosta do Vulcão com chão vulcânico, lava e árvores queimadas
@@ -51,6 +52,14 @@ Legenda: [x] feito - [ ] pendente
   - Gruta da Mata liga a Mata Fechada à Lagoa Azul (dá a volta)
   - Caverna de Magma, entrando pela Encosta do Vulcão, com o Seu Zé (supervisor da mina)
     e 3 treinadores
+- [x] Novas regiões, cada uma com 2 treinadores e um Bichim raro novo:
+  - Brejo das Capivaras (sul do Rio Grande, pela trilha da direita): brejo e lamaçal.
+    Capivarinha (Água) e Lamapotinho (Terra + Água, só no lamaçal)
+  - Copa da Mata (norte da Mata Fechada, pela clareira do totem): Miquito (Planta, agitado)
+  - Cerrado em Brasa (leste da Encosta do Vulcão): Brasirica (Fogo, agitada)
+- [x] Placas de madeira com imagem (`mapa/placa.png`; o fundo escuro é apagado só na tela)
+- [x] Setas e espaço não rolam mais a página; foco da câmera esvazia devagar;
+      Bichins mais lentos com as duas últimas câmeras (`lentidao` em `CS.CAMERAS`)
 
 ## Próximo: expansão do mundo
 Hoje o caminho é sempre em linha reta: um mapa leva ao próximo. A ideia é abrir o mundo.
@@ -66,12 +75,8 @@ Hoje o caminho é sempre em linha reta: um mapa leva ao próximo. A ideia é abr
 - [ ] Mais treinadores reaproveitando os sprites genéricos (garoto, escoteira, mochileiro,
       nadadora), que podem se repetir várias vezes pelo mundo com nomes e falas diferentes
 - [ ] Mais Bichins: pelo menos mais um de cada tipo
-- [ ] Próximos Bichins (imagens já em `criaturas/`, ainda fora do jogo; entram DEPOIS de arrumar
-      o layout dos mapas). Todos difíceis de fotografar (`agitada`, se mexem muito):
-  - [ ] mico-leão (`mico-1..3`) - Planta
-  - [ ] capivara (`capivara-1..3`) - Água. Falta a 1ª forma com fundo transparente
-  - [ ] jaguatirica (`jaguatirica-1..3`) - Fogo
-  - [ ] hipopótamo (`hipopotamo-1..3`) - Terra + Água (confirmar)
+- [x] Capivarinha (`capivara-1`) veio com fundo preto: ele é apagado só na tela
+      (`fundoEscuro` na espécie, em `dados.js`; o arquivo não é alterado)
 - [ ] Arrumar o layout dos mapas: hoje as coisas ficam muito jogadas, uma em cima da outra
 - [ ] Tipo novo: Metal (definir contra quem é forte e fraco, e o golpe)
 - [x] Pedras vulcânicas e cristais (`mapa/pedras-vulcanicas.png`, peças via `recorte`):
