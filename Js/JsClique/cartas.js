@@ -28,6 +28,10 @@
   // saves da versão sem evolução tinham uma carta por foto: junta tudo em uma carta por criatura
   function migrar() {
     const est = CS.estado, porEspecie = {};
+    // mundo antigo (um mapa só): treinadores tinham a letra do mapa como id e a posição não vale mais
+    const IDS = { I: "ipe", 1: "lia", 2: "caio" };
+    if (est.vencidos.some((id) => IDS[id])) est.vencidos = [...new Set(est.vencidos.map((id) => IDS[id] || id))];
+    if (!est.mapa) est.pos = null;
     // criaturas que saíram do jogo: some com as cartas delas
     const antes = est.cartas.length;
     est.cartas = est.cartas.filter((c) => CS.ESPECIES[c.especie]);
@@ -54,7 +58,7 @@
     const e = CS.ESPECIES[c.especie];
     const estagio = c.estagio != null ? c.estagio : CS.estagioDe(c.pontos || 0);
     const m = CS.MULT_ESTAGIO[estagio] * (c.brilhante ? CS.MULT_BRILHANTE : 1) * (c.bonus || 1);
-    return { ...c, estagio, nome: e.formas[estagio].nome, desc: e.formas[estagio].desc, tipo: e.tipo,
+    return { ...c, estagio, nome: e.formas[estagio].nome, desc: e.formas[estagio].desc, tipo: e.tipo, tipos: e.tipos,
              hp: Math.round(e.hp * m), atk: Math.round(e.atk * m), def: Math.round(e.def * m) };
   };
   CS.cartaPorId = (id) => CS.estado.cartas.find((c) => c.id === id);
@@ -104,9 +108,9 @@
     }
     return `
       <div class="carta ${c.brilhante ? "brilhante" : ""} estagio-${c.estagio} ${opts.classe || ""}" style="--tipo:${t.cor};--tipo-esc:${t.escura};--tipo-clara:${t.clara}" data-carta="${c.id}">
-        <div class="carta-topo"><b>${c.nome}</b><span title="${t.nome}">${t.icone}</span></div>
+        <div class="carta-topo"><b>${c.nome}</b><span title="${c.tipos.map((x) => CS.TIPOS[x].nome).join(" / ")}">${c.tipos.map((x) => CS.TIPOS[x].icone).join("")}</span></div>
         <div class="carta-forma" title="Forma ${c.estagio + 1} de 3">${estrelas}</div>
-        <div class="carta-arte"><img src="${CS.arteCarta(c.especie, c.estagio)}" alt="${c.nome}">${c.brilhante ? '<span class="carta-brilho">✨</span>' : ""}</div>
+        <div class="carta-arte"><img src="${CS.arteCarta(c.especie, c.estagio)}" style="${CS.estiloArte(c.especie, c.estagio)}" alt="${c.nome}">${c.brilhante ? '<span class="carta-brilho">✨</span>' : ""}</div>
         ${opts.vidaAtual != null ? `<div class="carta-vida"><i style="width:${Math.max(0, (vida / c.hp) * 100)}%"></i><small>${Math.max(0, vida)}/${c.hp}</small></div>` : ""}
         <div class="carta-stats">
           <span title="Vida">❤️ ${c.hp}</span><span title="Ataque">⚔️ ${c.atk}</span><span title="Defesa">🛡️ ${c.def}</span>
@@ -125,10 +129,10 @@
     const tela = $("telaEvolucao"), img = $("evoArte");
     $("evoTitulo").textContent = `${de} está evoluindo!`;
     $("evoCarta").innerHTML = ""; $("evoTexto").textContent = ""; $("evoOk").classList.add("escondido");
-    img.src = CS.arteCarta(ev.carta.especie, ev.de);
+    img.src = CS.arteCarta(ev.carta.especie, ev.de); img.setAttribute("style", CS.estiloArte(ev.carta.especie, ev.de));
     img.classList.remove("escondido"); tela.classList.remove("escondido");
     img.classList.remove("evoluindo"); void img.offsetWidth; img.classList.add("evoluindo");
-    setTimeout(() => { img.src = CS.arteCarta(ev.carta.especie, ev.para); }, 1700);
+    setTimeout(() => { img.src = CS.arteCarta(ev.carta.especie, ev.para); img.setAttribute("style", CS.estiloArte(ev.carta.especie, ev.para)); }, 1700);
     setTimeout(() => {
       img.classList.add("escondido");
       $("evoTitulo").textContent = `${de} evoluiu para ${para}! 🎉`;
@@ -157,7 +161,7 @@
       const c = CS.cartaDaEspecie(id), cc = c && CS.completa(c), no = c && est.baralho.includes(c.id);
       return `<div class="slot ${c ? "descoberta" : "vazio"} ${no ? "no-baralho" : ""}" ${c ? `data-especie="${id}"` : ""} title="${c ? cc.nome : "Ainda não fotografado"}">
         ${no ? '<span class="selo" title="No baralho">🃏</span>' : ""}
-        <img src="${c ? CS.arteCarta(id, cc.estagio) : CS.silhueta(id)}" alt=""><small>#${String(i + 1).padStart(2, "0")} ${c ? cc.nome : "???"}</small></div>`;
+        <img src="${c ? CS.arteCarta(id, cc.estagio) : CS.silhueta(id)}" style="${c ? CS.estiloArte(id, cc.estagio) : ""}" alt=""><small>#${String(i + 1).padStart(2, "0")} ${c ? cc.nome : "???"}</small></div>`;
     }).join("");
     $("telaAlbum").classList.remove("escondido");
     $("telaAlbum").dataset.aberto = "1";

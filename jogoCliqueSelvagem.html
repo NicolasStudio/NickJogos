@@ -14,11 +14,13 @@
     <link rel="stylesheet" href="Css/footer.css">
     <link rel="stylesheet" href="Css/StylesClique/style.css">
     <script src="Js/JsClique/dados.js" defer></script>
+    <script src="Js/JsClique/mapas.js" defer></script>
     <script src="Js/JsClique/arte.js" defer></script>
     <script src="Js/JsClique/cartas.js" defer></script>
     <script src="Js/JsClique/foto.js" defer></script>
     <script src="Js/JsClique/batalha.js" defer></script>
     <script src="Js/JsClique/jogo.js" defer></script>
+    <script src="Js/JsClique/inicio.js" defer></script>
 </head>
 <body>
     <header>
@@ -47,6 +49,8 @@
             <div class="opcoes escondido" id="menuOpcoes">
                 <b>⚙️ Opções</b>
                 <button class="opcao" id="optTelaCheia"><i class="fas fa-expand"></i> <span>Maximizar tela</span> <small>F</small></button>
+                <button class="opcao" id="optConfig"><i class="fas fa-sliders"></i> <span>Configurações</span></button>
+                <button class="opcao" id="optBichins"><i class="fas fa-paw"></i> <span>Tabela de Bichins</span></button>
             </div>
             <div class="dica escondido" id="dica"></div>
 
@@ -72,18 +76,45 @@
             <div class="transicao" id="transicao"></div>
 
             <!-- Tela inicial -->
-            <div class="painel" id="telaInicio">
-                <h1 class="titulo">📸 Clique Selvagem</h1>
-                <p class="sub">Explore o mapa, fotografe Bichins selvagens e transforme cada foto em uma carta de batalha.</p>
-                <div class="como">
-                    <div><b>Andar:</b> setas ou WASD · <b>Falar:</b> Espaço · <b>Álbum:</b> M</div>
-                    <div><b>Fotografar:</b> leve a mira até o Bichim, espere o foco ficar <span class="verde">verde</span> e clique</div>
-                    <div><b>Batalhar:</b> 🔥 vence 🌿 · 🌿 vence 💧 · 💧 vence 🔥</div>
-                    <div><b>Evoluir:</b> fotos repetidas e vitórias dão pontos · 20 → 2ª forma · 50 → 3ª forma</div>
+            <div class="painel inicio" id="telaInicio">
+                <div class="inicio-logo">
+                    <span class="inicio-camera">📸</span>
+                    <h1 class="titulo">Clique Selvagem</h1>
+                    <p class="inicio-lema">Fotografe. Colecione. Batalhe.</p>
                 </div>
-                <div class="botoes">
-                    <button class="botao" id="btnContinuar"><i class="fas fa-play"></i> Continuar</button>
-                    <button class="botao sec" id="btnNovo"><i class="fas fa-play"></i> Jogar</button>
+                <div class="inicio-desfile" id="inicioDesfile"></div>
+                <div class="inicio-menu">
+                    <button class="botao" id="btnContinuar"><i class="fas fa-play"></i> Continuar <small id="continuarInfo"></small></button>
+                    <button class="botao" id="btnNovo"><i class="fas fa-star"></i> Novo jogo</button>
+                    <button class="botao sec" id="btnConfig"><i class="fas fa-sliders"></i> Configurações</button>
+                </div>
+                <small class="inicio-rodape">Setas / WASD para andar · Espaço para falar · M para o álbum</small>
+            </div>
+
+            <!-- Configurações -->
+            <div class="painel escuro escondido" id="telaConfig">
+                <h2 class="titulo pequeno">⚙️ Configurações</h2>
+                <div class="config-lista">
+                    <div class="config-item"><span><i class="fas fa-expand"></i> Tela</span><div class="config-opcoes" id="cfgTela"></div></div>
+                    <div class="config-item"><span><i class="fas fa-font"></i> Velocidade do texto</span><div class="config-opcoes" id="cfgTexto"></div></div>
+                    <div class="config-item"><span><i class="fas fa-caret-up"></i> Dicas de tipo na batalha (▲ ▼)</span><div class="config-opcoes" id="cfgDicas"></div></div>
+                    <div class="config-item perigo"><span><i class="fas fa-trash"></i> Progresso salvo</span><div class="config-opcoes"><button class="config-btn" id="cfgApagar">Apagar</button></div></div>
+                </div>
+                <button class="botao" id="cfgVoltar"><i class="fas fa-arrow-left"></i> Voltar</button>
+            </div>
+
+            <!-- História de início (novo jogo) -->
+            <div class="painel historia escondido" id="telaHistoria">
+                <button class="botao mini sec historia-pular" id="histPular">Pular <i class="fas fa-forward"></i></button>
+                <div class="historia-cena" id="histCena"></div>
+                <div class="historia-caixa" id="histCaixa">
+                    <b id="histNome"></b>
+                    <p id="histTexto"></p>
+                    <div class="historia-entrada escondido" id="histEntrada">
+                        <input type="text" id="histInput" maxlength="12" placeholder="Seu nome" autocomplete="off" spellcheck="false">
+                        <button class="botao mini" id="histOk"><i class="fas fa-check"></i> OK</button>
+                    </div>
+                    <small id="histSeguir">▼ Espaço / clique</small>
                 </div>
             </div>
 
@@ -127,6 +158,19 @@
                 <div class="album-especies" id="albumEspecies"></div>
             </div>
 
+            <!-- Tabela de referência: tipos e fraquezas de cada Bichim -->
+            <div class="painel escuro rolavel escondido" id="telaBichins">
+                <div class="album-topo">
+                    <h2 class="titulo pequeno">🐾 Tabela de Bichins</h2>
+                    <button class="botao mini sec" id="bichinsFechar"><i class="fas fa-xmark"></i> Fechar</button>
+                </div>
+                <div class="bichins-resumo" id="bichinsResumo"></div>
+                <table class="tabela-bichins">
+                    <thead><tr><th></th><th>Bichim</th><th>Tipo</th><th>Forte contra</th><th>Fraco contra</th></tr></thead>
+                    <tbody id="bichinsTabela"></tbody>
+                </table>
+            </div>
+
             <!-- Detalhe de uma criatura do álbum -->
             <div class="painel escuro escondido" id="telaDetalhe">
                 <div id="detCarta"></div>
@@ -156,7 +200,7 @@
                 <p class="bat-log" id="batLog"></p>
                 <p class="bat-dica" id="batDica"></p>
                 <div class="botoes">
-                    <button class="botao" id="batAtacar">⚔️ Atacar</button>
+                    <span class="bat-golpes" id="batGolpes"></span>
                     <button class="botao sec" id="batDefender">🛡️ Defender</button>
                     <button class="botao sec" id="batTrocar">🔄 Trocar</button>
                 </div>

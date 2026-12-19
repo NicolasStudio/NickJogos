@@ -28,7 +28,7 @@
       cri: { x: 200 + Math.random() * 240, y: 210, alvo: null, pausa: 0.6, susto: 0, virar: false },
       mira: { x: W / 2, y: H / 2 }, teclas: {}, flash: 0, msg: null, msgT: 0, escala: 1,
     };
-    $("fotoTitulo").innerHTML = `<b>${e.nome}</b> selvagem apareceu! <small>${CS.TIPOS[e.tipo].icone} ${area.nome}${e.raridade === "rara" ? " · ⭐ rara" : ""}</small>`;
+    $("fotoTitulo").innerHTML = `<b>${e.nome}</b> selvagem apareceu! <small>${e.tipos.map((x) => CS.TIPOS[x].icone).join("")} ${area.nome}${e.raridade === "rara" ? " · ⭐ rara" : ""}</small>`;
     atualizarFilme();
     $("telaFoto").classList.remove("escondido");
     ajustar();

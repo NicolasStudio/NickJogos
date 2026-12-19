@@ -20,28 +20,6 @@
 
   // ---------- criaturas (caixa de 100 x 100 centrada em 0,0) ----------
   const DESENHOS = {
-    magmeta(ctx, t, pisca) {
-      const brilho = 0.6 + Math.sin(t * 4) * 0.4;
-      // perninhas
-      ctx.strokeStyle = "#1d1410"; ctx.lineWidth = 5; ctx.lineCap = "round";
-      [-1, 1].forEach((l) => [-14, 4, 22].forEach((y, i) => {
-        ctx.beginPath(); ctx.moveTo(l * 26, y); ctx.lineTo(l * 42, y + 8 + Math.sin(t * 10 + i) * 2); ctx.stroke();
-      }));
-      // casco
-      ctx.beginPath(); ctx.ellipse(0, 8, 36, 34, 0, 0, TAU); ctx.fillStyle = "#3b2a26"; ctx.fill(); contorno(ctx);
-      ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(0, 40); ctx.strokeStyle = "#1d1410"; ctx.lineWidth = 3; ctx.stroke();
-      // rachaduras de lava
-      ctx.strokeStyle = `rgba(255,${120 + brilho * 80},40,${0.6 + brilho * 0.4})`; ctx.lineWidth = 4;
-      [[-8, -8, -26, 4, -18, 24], [8, -6, 24, 8, 16, 28], [-6, 20, -20, 30, -10, 38]].forEach(([a, b, c, d, e, f]) => {
-        ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.lineTo(e, f); ctx.stroke();
-      });
-      // cabeça com chifre
-      ctx.beginPath(); ctx.moveTo(-6, -36); ctx.quadraticCurveTo(0, -64, 10, -52); ctx.quadraticCurveTo(4, -46, 6, -34); ctx.closePath();
-      ctx.fillStyle = "#ff8a2a"; ctx.fill(); contorno(ctx, 3);
-      ctx.beginPath(); ctx.ellipse(0, -30, 20, 14, 0, 0, TAU); ctx.fillStyle = "#4d3630"; ctx.fill(); contorno(ctx);
-      circ(ctx, -8, -31, 5, `rgb(255,${170 + brilho * 60},60)`); circ(ctx, 8, -31, 5, `rgb(255,${170 + brilho * 60},60)`);
-      if (!pisca) { circ(ctx, -8, -31, 2, "#1d1410"); circ(ctx, 8, -31, 2, "#1d1410"); }
-    },
     enguinho(ctx, t, pisca) {
       const onda = Math.sin(t * 5) * 6;
       // corpo em S (traço grosso com contorno)
@@ -141,7 +119,13 @@
     ctx.save(); ctx.translate(x, y);
     if (opts.virar) ctx.scale(-1, 1);
     const img = imgDe(id, est);
-    if (img) { ctx.drawImage(img, -tam / 2, -tam / 2, tam, tam); ctx.restore(); return; }
+    if (img) {
+      // cabe no quadrado de lado "tam" sem esticar (há artes retangulares)
+      const e = tam * CS.zoomArte(id, est) / Math.max(img.width, img.height), w = img.width * e, h = img.height * e;
+      const r = CS.recorteArte(id, est), L = Math.max(w, h);
+      if (r) { ctx.beginPath(); ctx.ellipse((r.cx - 0.5) * L, (r.cy - 0.5) * L, r.rx * L, r.ry * L, 0, 0, Math.PI * 2); ctx.clip(); }
+      ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore(); return;
+    }
     if (!DESENHOS[id]) { ctx.restore(); return; }   // só tem imagem e ela ainda está carregando
     const s = tam / 120;
     ctx.scale(s, s);
@@ -177,7 +161,10 @@
     const temImagem = (CS.ESPECIES[id].imagens || [])[0];
     if (temImagem && !imgDe(id, 0)) return "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";   // ainda carregando (raro): sem silhueta
     CS.desenharCriatura(g, id, 120, 128, 190, 0.5);
-    g.globalCompositeOperation = "source-in"; g.fillStyle = "#2b3a4f"; g.fillRect(0, 0, 240, 240);
+    // só o corpo vira sombra: o brilho semitransparente em volta de algumas artes some
+    const d = g.getImageData(0, 0, 240, 240), px = d.data;
+    for (let i = 0; i < px.length; i += 4) { const a = px[i + 3] > 150 ? 255 : 0; px[i] = 0x2b; px[i + 1] = 0x3a; px[i + 2] = 0x4f; px[i + 3] = a; }
+    g.putImageData(d, 0, 0);
     return (cacheSilhueta[id] = c.toDataURL());
   };
 
@@ -197,13 +184,66 @@
   }
   // preenche o bloco com a textura (presa ao mapa, então anda junto com a câmera)
   // desloc: anda a textura (a água corre devagar)
-  function textura(ctx, nome, x, y, desloc = 0) {
-    const tx = texturas[nome]; if (!tx) return false;
+  function padrao(ctx, nome, desloc = 0) {
+    const tx = texturas[nome]; if (!tx) return null;
     if (!tx.padrao) { tx.padrao = ctx.createPattern(tx.canvas, "repeat"); tx.desloc = null; }
     if (tx.desloc !== desloc) { tx.padrao.setTransform(new DOMMatrix().translate(desloc, 0).scale(0.5)); tx.desloc = desloc; }
-    ctx.fillStyle = tx.padrao; ctx.fillRect(x, y, T, T);
+    return tx.padrao;
+  }
+  function textura(ctx, nome, x, y, desloc = 0) {
+    const p = padrao(ctx, nome, desloc); if (!p) return false;
+    // 1 px a mais para cobrir a fresta que o arredondamento deixa entre um bloco e outro
+    ctx.fillStyle = p; ctx.fillRect(x, y, T + 1, T + 1);
     return true;
   }
+  // padrão do chão de cada letra (".", "=", "~" ou área de mato)
+  const nomeChao = (ch) => (ch === "=" ? "caminho" : ch === "~" || ch === "b" ? "agua" : ch === "l" ? "lava" : CS.AREAS[ch] ? CS.AREAS[ch].textura : CS.CHAO_BASE);
+  const padraoChao = (ctx, ch, t) => padrao(ctx, nomeChao(ch), ch === "~" || ch === "b" ? (t * 5) % (4 * T) : 0);
+  CS.padraoChao = padraoChao;
+
+  // ---------- bordas: tira o "quadriculado" entre tipos de chão ----------
+  // solo(x, y) devolve a letra do chão de cada quadrado. Três passos:
+  //  cantos arredondados e tufinhos do mato/grama invadindo a borda do vizinho
+  //  (mato → grama/trilha, grama → trilha)
+  const RAIO = 11, K = 0.5523;
+  const ehMato = (ch) => !!CS.AREAS[ch];
+  const invade = (a, b) => (ehMato(a) && (b === "." || b === "=")) || (a === "." && b === "=");
+  CS.desenharBordas = function (ctx, solo, x0, x1, y0, y1, t) {
+    const LADOS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    // 2) cantos: se os dois vizinhos do canto são de outro chão (e iguais), o canto vira curva
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const g = solo(x, y);
+      for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+        const h = solo(x + dx, y), v = solo(x, y + dy);
+        if (h === g || v === g || h !== v) continue;
+        const p = padraoChao(ctx, h, t); if (!p) continue;
+        const px = x * T + (dx > 0 ? T : 0), py = y * T + (dy > 0 ? T : 0), sx = -dx, sy = -dy;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + sx * RAIO, py);
+        ctx.bezierCurveTo(px + sx * RAIO * (1 - K), py, px, py + sy * RAIO * (1 - K), px, py + sy * RAIO);
+        ctx.closePath(); ctx.fillStyle = p; ctx.fill();
+      }
+    }
+    // 3) tufinhos na divisa: meias-luas do chão de dentro avançando um pouco no vizinho
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const g = solo(x, y);
+      if (!ehMato(g) && g !== ".") continue;
+      let p = null;
+      for (const [dx, dy] of LADOS) {
+        const n = solo(x + dx, y + dy); if (!invade(g, n)) continue;
+        p = p || padraoChao(ctx, g, t); if (!p) break;
+        // nas pontas da divisa (canto arredondado) não põe tufo
+        const pa = dx ? solo(x, y - 1) : solo(x - 1, y), pb = dx ? solo(x, y + 1) : solo(x + 1, y);
+        ctx.fillStyle = p; ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          if ((i === 0 && pa !== g) || (i === 3 && pb !== g)) continue;
+          const o = 4 + i * 8, r = 3 + hash(x * 4 + i, y * 7 + dx + dy * 3) * 2.5;
+          const cx = dx ? x * T + (dx > 0 ? T : 0) : x * T + o, cy = dx ? y * T + o : y * T + (dy > 0 ? T : 0);
+          ctx.moveTo(cx + r, cy); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+    }
+  };
   // objetos com imagem: reduzidos uma vez e desenhados com o pé no chão do quadrado
   const objetos = {};
   for (const [nome, d] of Object.entries(CS.OBJETOS || {})) {
@@ -211,7 +251,9 @@
     img.onload = () => {
       const lado = Math.round(d.largura * T * 2), c = document.createElement("canvas");
       c.width = Math.round(lado); c.height = Math.round(lado * img.height / img.width);
-      const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, c.width, c.height);
+      const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+      if (d.filtro) g.filter = d.filtro;   // ajuste só na hora de desenhar (a imagem fica como está)
+      g.drawImage(img, 0, 0, c.width, c.height);
       objetos[nome] = c;
     };
     img.src = d.src;
@@ -219,11 +261,12 @@
   function objeto(ctx, nome, x, y) {
     const c = objetos[nome]; if (!c) return false;
     const d = CS.OBJETOS[nome], w = d.largura * T, h = w * c.height / c.width;
+    if (d.sombra) elipse(ctx, x + T / 2, y + T - 3, T * d.sombra, T * d.sombra * 0.35, "rgba(0,0,0,0.35)");
     ctx.drawImage(c, x + T / 2 - w / 2, y + T - h * d.base, w, h);
     return true;
   }
   function grama(ctx, x, y, tx, ty) {
-    if (textura(ctx, "grama", x, y)) return;
+    if (textura(ctx, CS.CHAO_BASE, x, y)) return;
     ctx.fillStyle = (tx + ty) % 2 ? "#86c96a" : "#82c566"; ctx.fillRect(x, y, T, T);
     const h = hash(tx, ty);
     if (h > 0.55) { ctx.fillStyle = "#6fb357"; ctx.fillRect(x + 6 + h * 14, y + 8 + h * 10, 2, 5); ctx.fillRect(x + 10 + h * 12, y + 7 + h * 10, 2, 6); }
@@ -234,6 +277,28 @@
       if (textura(ctx, "caminho", x, y)) return;
       ctx.fillStyle = "#e3c88f"; ctx.fillRect(x, y, T, T);
       const h = hash(tx, ty); ctx.fillStyle = "#d1b277"; ctx.fillRect(x + h * 22, y + (1 - h) * 22, 4, 3); ctx.fillRect(x + (1 - h) * 20, y + h * 18 + 6, 3, 3);
+      return;
+    }
+    if (ch === "b") {   // ponte: água embaixo e tábuas por cima
+      if (!textura(ctx, "agua", x, y, (t * 5) % (4 * T))) { ctx.fillStyle = "#4aa3df"; ctx.fillRect(x, y, T, T); }
+      ctx.fillStyle = "#8a5a2b"; ctx.fillRect(x, y + 3, T + 1, T - 6);
+      for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? "#b07a42" : "#a26e3a"; ctx.fillRect(x + i * 8 + 1, y + 4, 6.5, T - 8); }
+      ctx.fillStyle = "#5e3a18"; ctx.fillRect(x, y + 1, T + 1, 3); ctx.fillRect(x, y + T - 4, T + 1, 3);
+      return;
+    }
+    if (ch === "l") {   // lava: textura que escorre bem devagar e brilha pulsando
+      if (textura(ctx, "lava", x, y, (t * 2) % (4 * T))) {
+        const brilho = 0.08 + 0.08 * Math.sin(t * 2 + hash(tx, ty) * 6.28);
+        ctx.fillStyle = "rgba(255,200,80," + brilho + ")"; ctx.fillRect(x, y, T + 1, T + 1);
+        return;
+      }
+      ctx.fillStyle = "#c2360f"; ctx.fillRect(x, y, T + 1, T + 1);
+      for (let i = 0; i < 3; i++) {
+        const h = hash(tx * 3 + i, ty * 5), fase = (t * 0.6 + h) % 1;
+        ctx.fillStyle = i === 0 ? "#ff8a1f" : "#ff5a14";
+        ctx.beginPath(); ctx.ellipse(x + 6 + h * 20, y + 6 + hash(ty, tx + i) * 20, 6 + i * 2, 4 + i, 0, 0, Math.PI * 2); ctx.fill();
+        if (fase < 0.25) { ctx.fillStyle = "rgba(255,220,120," + (0.25 - fase) * 3 + ")"; ctx.beginPath(); ctx.arc(x + 8 + h * 16, y + 10 + h * 12, 2 + fase * 10, 0, Math.PI * 2); ctx.fill(); }
+      }
       return;
     }
     if (ch === "~") {
@@ -266,8 +331,19 @@
       }
       return;
     }
-    if (ch === "o") {
-      if (objeto(ctx, "pedra", x, y)) return;
+  };
+  // placa de madeira (desenhada junto com os objetos)
+  CS.desenharPlaca = function (ctx, x, y) {
+    elipse(ctx, x + 16, y + 29, 9, 3, "rgba(0,0,0,0.2)");
+    ctx.fillStyle = "#6b4420"; ctx.fillRect(x + 14, y + 14, 4, 16);
+    ctx.fillStyle = "#c08a4a"; ctx.strokeStyle = "#5e3a18"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x + 3, y + 3, 26, 15, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#8a5a2b"; ctx.fillRect(x + 7, y + 8, 18, 2); ctx.fillRect(x + 7, y + 12, 12, 2);
+  };
+  // pedra: desenhada junto com árvores e pessoas (ordem por linha), para não ser cortada pelo chão de baixo
+  CS.desenharPedra = function (ctx, x, y) {
+    if (objeto(ctx, "pedra", x, y)) return;
+    {
       elipse(ctx, x + 16, y + 24, 13, 5, "rgba(0,0,0,0.18)");
       ctx.beginPath(); ctx.moveTo(x + 4, y + 24); ctx.quadraticCurveTo(x + 6, y + 6, x + 17, y + 6); ctx.quadraticCurveTo(x + 29, y + 8, x + 28, y + 24); ctx.closePath();
       ctx.fillStyle = "#9aa1ab"; ctx.fill(); ctx.strokeStyle = "#5f6670"; ctx.lineWidth = 2; ctx.stroke();
@@ -276,7 +352,7 @@
   };
   // árvores e casa são desenhadas depois (passam por cima do vizinho de cima)
   CS.desenharArvore = function (ctx, x, y, tx, ty) {
-    if (objeto(ctx, "arvore", x, y)) return;
+    if (objeto(ctx, CS.ARVORE_BASE || "arvore", x, y)) return;
     elipse(ctx, x + 16, y + 28, 14, 5, "rgba(0,0,0,0.2)");
     ctx.fillStyle = "#7a4d24"; ctx.fillRect(x + 12, y + 16, 8, 14);
     const h = hash(tx, ty), tom = h > 0.5 ? "#2f8a3a" : "#348f3f";
@@ -297,6 +373,78 @@
 
   // ---------- personagens (visão de cima, estilo portátil) ----------
   // x, y = centro da base do quadrado; dir: 0 baixo, 1 esquerda, 2 direita, 3 cima
+  // ---------- personagens: folhas de sprites (3 colunas × 4 linhas) ----------
+  // linhas: baixo, esquerda, direita, cima (mesma ordem de dir no jogo)
+  // colunas: parado, passo com a perna esquerda, passo com a perna direita
+  // Os bonecos não estão no mesmo ponto de cada célula: ao carregar, acha o contorno
+  // de cada um e alinha pelos pés (base) e pelo meio do tronco. O arquivo não é alterado.
+  const ALTURA_PERSONAGEM = 46;
+  const folhas = {};   // id → { img, quadros: [lin][col] = { sx, sy, sw, sh, ax, c (canvas reduzido, 2x), esc } }
+  function prepararFolha(f) {
+    const im = f.img, W = im.width, H = im.height, cw = W / 3, ch = H / 4;
+    let dados = null;
+    try {
+      const c = document.createElement("canvas"); c.width = W; c.height = H;
+      const g = c.getContext("2d"); g.drawImage(im, 0, 0); dados = g.getImageData(0, 0, W, H).data;
+    } catch (e) { /* aberto via file://: usa a célula inteira */ }
+    const cheio = (x, y) => dados[(y * W + x) * 4 + 3] > 128;
+    const q = [];
+    for (let l = 0; l < 4; l++) { q.push([]); for (let k = 0; k < 3; k++) {
+      const x0 = Math.round(k * cw), y0 = Math.round(l * ch), x1 = Math.round((k + 1) * cw), y1 = Math.round((l + 1) * ch);
+      let sx = x0, sy = y0, ex = x1 - 1, ey = y1 - 1, ax = (x1 - x0) / 2;
+      if (dados) {
+        // faixas verticais separadas por linhas vazias: fica a maior (pedaços da linha vizinha da folha ficam de fora)
+        let melhor = null, cur = null, vazias = 0;
+        for (let y = y0; y < y1; y++) {
+          let n = 0; for (let x = x0; x < x1; x++) if (cheio(x, y)) n++;
+          if (n) { if (!cur) cur = { a: y, b: y, px: 0 }; cur.b = y; cur.px += n; vazias = 0; }
+          else if (cur && ++vazias > 2) { if (!melhor || cur.px > melhor.px) melhor = cur; cur = null; vazias = 0; }
+        }
+        if (cur && (!melhor || cur.px > melhor.px)) melhor = cur;
+        if (!melhor) melhor = { a: y0, b: y1 - 1 };
+        sx = 1e9; ex = -1; sy = melhor.a; ey = melhor.b;
+        for (let y = sy; y <= ey; y++) for (let x = x0; x < x1; x++) if (cheio(x, y)) { if (x < sx) sx = x; if (x > ex) ex = x; }
+        if (ex < 0) { sx = x0; ex = x1 - 1; }
+        // meio do tronco (faixa de 30% a 55% da altura): não balança com as pernas
+        let mn = 1e9, mx = -1;
+        for (let y = Math.round(sy + (ey - sy) * 0.3); y < sy + (ey - sy) * 0.55; y++) for (let x = sx; x <= ex; x++) if (cheio(x, y)) { if (x < mn) mn = x; if (x > mx) mx = x; }
+        ax = (mn + mx) / 2 - sx;
+      }
+      q[l].push({ sx, sy, sw: ex - sx + 1, sh: ey - sy + 1, ax });
+    } }
+    // mesma escala para todos os quadros (o maior fica com a altura do jogo); guarda em 2x
+    const maior = Math.max(...q.flat().map((o) => o.sh)), esc = (ALTURA_PERSONAGEM * 2) / maior;
+    q.flat().forEach((o) => {
+      const c = document.createElement("canvas"); c.width = Math.ceil(o.sw * esc); c.height = Math.ceil(o.sh * esc);
+      const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+      g.drawImage(im, o.sx, o.sy, o.sw, o.sh, 0, 0, c.width, c.height);
+      o.c = c; o.esc = esc;
+    });
+    f.quadros = q;
+  }
+  Object.entries(CS.PERSONAGENS).forEach(([id, src]) => {
+    const f = folhas[id] = { img: new Image(), quadros: null };
+    f.img.onload = () => prepararFolha(f);
+    f.img.src = src;
+  });
+  // quadro da animação: parado → passo esq. → parado → passo dir. (anim null = parado)
+  const quadro = (id, dir, anim) => folhas[id] && folhas[id].quadros &&
+    folhas[id].quadros[dir][anim == null ? 0 : [1, 0, 2, 0][Math.floor((anim % 1) * 4)]];
+  // devolve false se a folha ainda não carregou (aí quem chamou usa o boneco desenhado)
+  CS.desenharPersonagem = function (id, ctx, x, y, dir, anim) {
+    const o = quadro(id, dir, anim); if (!o) return false;
+    elipse(ctx, x, y - 2, 10, 4, "rgba(0,0,0,0.22)");
+    ctx.drawImage(o.c, x - (o.ax * o.esc) / 2, y - o.c.height / 2 + 1, o.c.width / 2, o.c.height / 2);
+    return true;
+  };
+  // retrato grande (quadro parado de frente, no tamanho original) para a história; null se não carregou
+  CS.retratoPersonagem = function (id) {
+    const o = quadro(id, 0, null); if (!o) return null;
+    const c = document.createElement("canvas"); c.width = o.sw; c.height = o.sh;
+    c.getContext("2d").drawImage(folhas[id].img, o.sx, o.sy, o.sw, o.sh, 0, 0, o.sw, o.sh);
+    return c;
+  };
+
   CS.desenharPessoa = function (ctx, x, y, dir, passo, cores) {
     const pern = passo ? Math.sin(passo * Math.PI * 2) * 3 : 0;
     elipse(ctx, x, y - 2, 10, 4, "rgba(0,0,0,0.22)");
