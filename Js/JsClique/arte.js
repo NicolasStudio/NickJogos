@@ -188,7 +188,9 @@
     img.onload = () => {
       const lado = d.blocos * T * 2;   // 2x para ficar nítido em tela grande
       const c = document.createElement("canvas"); c.width = c.height = lado;
-      const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, lado, lado);
+      const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
+      if (d.filtro) g.filter = d.filtro;   // variação de cor só na tela (a imagem fica igual)
+      g.drawImage(img, 0, 0, lado, lado);
       texturas[nome] = { canvas: c, padrao: null };
     };
     img.src = d.src;
@@ -274,6 +276,23 @@
     }
     g.putImageData(dados, 0, 0); return c;
   }
+  // troca a cor do telhado vermelho (só na tela): pixels vermelhos bem saturados da parte de cima
+  // ganham a matiz pedida (graus: 210 azul, 48 amarelo, 125 verde, 275 roxo); porta e janelas ficam
+  function pintarTelhado(c, matiz) {
+    const g = c.getContext("2d"), d = g.getImageData(0, 0, c.width, c.height), p = d.data, w = c.width, alto = c.height * 0.7;
+    for (let i = 0; i < p.length; i += 4) {
+      if (p[i + 3] < 10 || (i / 4 / w) > alto) continue;
+      const r = p[i] / 255, gg = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), s = mx ? (mx - mn) / mx : 0;
+      if (mx !== r || s < 0.45 || mx < 0.25) continue;
+      const h = ((gg - b) / (mx - mn || 1)) * 60;   // matiz do vermelho: -60..60
+      if (h < -25 || h > 22) continue;
+      // HSV → RGB com a matiz nova, mesma saturação e brilho
+      const hh = ((matiz % 360) + 360) % 360 / 60, k = Math.floor(hh), f = hh - k, v = mx, pp = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f));
+      const [R, G, B] = [[v, t, pp], [q, v, pp], [pp, v, t], [pp, q, v], [t, pp, v], [v, pp, q]][k];
+      p[i] = R * 255; p[i + 1] = G * 255; p[i + 2] = B * 255;
+    }
+    g.putImageData(d, 0, 0);
+  }
   for (const [nome, d] of Object.entries(CS.OBJETOS || {})) {
     const img = new Image();
     img.onload = () => {
@@ -286,6 +305,7 @@
         if (d.filtro) g.filter = d.filtro;   // mudar o tamanho do canvas zera o filtro
         g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
       } else g.drawImage(d.fundoEscuro ? semFundo(img, d.fundoEscuro) : img, 0, 0, c.width, c.height);
+      if (d.telhado != null) pintarTelhado(c, d.telhado);
       objetos[nome] = c;
     };
     img.src = d.src;
@@ -503,9 +523,10 @@
     circ(ctx, x + 16, y + 8, 17, "#1f6b2a"); circ(ctx, x + 16, y + 6, 15, tom);
     circ(ctx, x + 10, y + 2, 5, "rgba(255,255,255,0.15)");
   };
-  CS.desenharCasa = function (ctx, x, y) {
+  CS.desenharCasa = function (ctx, x, y, i = 0) {
     // x, y = canto do bloco 3x3 da casa; a imagem fica com o pé na última fileira, centrada
-    if (objeto(ctx, "casa", x + T, y + 2 * T)) return;
+    const lista = CS.CASAS || ["casa"];
+    if (objeto(ctx, lista[i % lista.length], x + T, y + 2 * T) || objeto(ctx, "casa", x + T, y + 2 * T)) return;
     elipse(ctx, x + 48, y + 94, 50, 8, "rgba(0,0,0,0.18)");
     ctx.fillStyle = "#f3e2c3"; ctx.fillRect(x + 6, y + 40, 84, 54); ctx.strokeStyle = "#7a5a3a"; ctx.lineWidth = 3; ctx.strokeRect(x + 6, y + 40, 84, 54);
     ctx.beginPath(); ctx.moveTo(x - 4, y + 44); ctx.lineTo(x + 48, y + 2); ctx.lineTo(x + 100, y + 44); ctx.closePath();

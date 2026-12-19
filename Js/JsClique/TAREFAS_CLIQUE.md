@@ -54,7 +54,7 @@ Legenda: [x] feito - [ ] pendente
     e 3 treinadores
 - [x] Novas regiões, cada uma com 2 treinadores e um Bichim raro novo:
   - Brejo das Capivaras (sul do Rio Grande, pela trilha da direita): brejo e lamaçal.
-    Capivarinha (Água) e Lamapotinho (Terra + Água, só no lamaçal)
+    Capivarinha (Água, só no mato verde) e Lamapotinho (Terra + Água, só no lamaçal marrom)
   - Copa da Mata (norte da Mata Fechada, pela clareira do totem): Miquito (Planta, agitado)
   - Cerrado em Brasa (leste da Encosta do Vulcão): Brasirica (Fogo, agitada)
 - [x] Placas de madeira com imagem (`mapa/placa.png`; o fundo escuro é apagado só na tela)

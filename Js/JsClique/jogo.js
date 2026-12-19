@@ -30,6 +30,7 @@
     CS.CHAO_BASE = mapaDef.chao || "grama";
     CS.ARVORE_BASE = mapaDef.arvore || "arvore";
     CS.ENTRADA = mapaDef.entrada || "entrada-caverna";
+    CS.CASAS = [].concat(mapaDef.casas || "casa");         // modelos das casas, na ordem em que aparecem no mapa
     CS.PEDRA_BASE = mapaDef.pedra || "pedra";            // nome ou lista (escolhe pela posição)
     CS.CHAO_ENFEITES = mapaDef.enfeites || null;          // pedrinhas soltas no chão liso
     CS.PAREDE_COR = mapaDef.paredeCor || null;            // fundo escuro atrás das paredes de rocha
@@ -434,14 +435,14 @@
   // painel da missão da câmera: aparece depois da primeira batalha com a Dona Ipê
   function atualizarMissao() {
     const e = CS.estado, cam = CS.cameraAtual(), el = $("missao");
-    if (!vencido("ipe")) return el.classList.add("escondido");
+    // sem missão (antes da Dona Ipê ou já com a melhor câmera): o painel some
+    if (!vencido("ipe") || !cam.meta) return el.classList.add("escondido");
     let html;
     const completa = !!cam.meta && e.perfeitas >= cam.meta;
     if (e.missaoRecolhida) {   // recolhida: só uma abinha com o progresso
-      const resumo = !cam.meta ? cam.icone : completa ? "✅" : `${e.perfeitas}/${cam.meta}`;
+      const resumo = completa ? "✅" : `${e.perfeitas}/${cam.meta}`;
       html = `<button class="missao-btn" title="Mostrar missão">◀</button>📋 ${resumo}`;
-    } else if (!cam.meta) html = `<b>📋 Câmera</b>${cam.icone} ${cam.nome}<br><small>A melhor câmera do vale!</small>`;
-    else if (e.perfeitas >= cam.meta) html = `<b>✅ Missão completa!</b>${cam.meta} fotos perfeitas<div class="barra"><i style="width:100%"></i></div><small>Volte e fale com a Dona Ipê.</small>`;
+    } else if (e.perfeitas >= cam.meta) html = `<b>✅ Missão completa!</b>${cam.meta} fotos perfeitas<div class="barra"><i style="width:100%"></i></div><small>Volte e fale com a Dona Ipê.</small>`;
     else html = `<b>📋 Missão da Dona Ipê</b>Tire ${cam.meta} fotos perfeitas<div class="barra"><i style="width:${(100 * e.perfeitas / cam.meta).toFixed(1)}%"></i></div><small>${e.perfeitas}/${cam.meta} · ${cam.icone} ${cam.nome}</small>`;
     if (!e.missaoRecolhida) html = `<button class="missao-btn" title="Recolher">▶</button>` + html;
     if (el.innerHTML !== html) el.innerHTML = html;
@@ -530,7 +531,7 @@
     (mapaDef.objetos || []).forEach((o) => o.y >= y0 - 1 && o.y <= y1 + 6 && objs.push({ y: o.y + 0.95, f: () => CS.desenharObjeto(ctx, o.nome, o.x * T, o.y * T) }));
     entradas.forEach((e) => e.y >= y0 - 1 && e.y <= y1 + 1 && objs.push({ y: e.y + (e.saida ? -0.5 : 0.92), f: () => CS.desenharEntrada(ctx, e.x * T, e.y * T, e.saida, t, e.lado) }));
     pedras.forEach((p) => p.y >= y0 - 1 && p.y <= y1 + 1 && objs.push({ y: p.y + 0.5, f: () => CS.desenharPedra(ctx, p.x * T, p.y * T, p.x, p.y, p.nome) }));
-    casas.forEach((c) => objs.push({ y: c.y + 2.9, f: () => CS.desenharCasa(ctx, c.x * T, c.y * T) }));
+    casas.forEach((c, i) => objs.push({ y: c.y + 2.9, f: () => CS.desenharCasa(ctx, c.x * T, c.y * T, i) }));
     placas.forEach((p) => p.y >= y0 - 1 && p.y <= y1 + 1 && objs.push({ y: p.y + 0.5, f: () => (p.totem ? CS.desenharTotem : CS.desenharPlaca)(ctx, p.x * T, p.y * T) }));
     npcs.forEach((n) => {
       const nx = n.mov ? n.x + (n.mov.x - n.x) * n.mov.p : n.x, ny = n.mov ? n.y + (n.mov.y - n.y) * n.mov.p : n.y;
