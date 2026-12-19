@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Nicolas de Almeida Sousa">
+    <title>NickJogos - Clique Selvagem</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📸</text></svg>">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap">
+    <link rel="stylesheet" href="Css/header.css">
+    <link rel="stylesheet" href="Css/footer.css">
+    <link rel="stylesheet" href="Css/StylesClique/style.css">
+    <script src="Js/JsClique/dados.js" defer></script>
+    <script src="Js/JsClique/arte.js" defer></script>
+    <script src="Js/JsClique/cartas.js" defer></script>
+    <script src="Js/JsClique/foto.js" defer></script>
+    <script src="Js/JsClique/batalha.js" defer></script>
+    <script src="Js/JsClique/jogo.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav class="navbar">
+                <a href="index.html" class="logo">
+                    <i class="fas fa-gamepad"></i>
+                    NickJogos
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="palco-wrap" id="palcoWrap">
+        <div class="palco" id="palco">
+            <canvas id="tela" width="960" height="540" aria-label="Mapa do jogo"></canvas>
+
+            <!-- HUD do mapa -->
+            <div class="hud escondido" id="hud">
+                <span class="hud-item" id="hudInfo">🃏 0 cartas</span>
+                <button class="hud-btn" id="btnAlbum" title="Álbum e baralho (M)"><i class="fas fa-book-open"></i></button>
+                <button class="hud-btn" id="btnOpcoes" title="Opções"><i class="fas fa-gear"></i></button>
+                <button class="hud-btn" id="btnMenu" title="Menu"><i class="fas fa-house"></i></button>
+            </div>
+            <!-- menu de opções -->
+            <div class="opcoes escondido" id="menuOpcoes">
+                <b>⚙️ Opções</b>
+                <button class="opcao" id="optTelaCheia"><i class="fas fa-expand"></i> <span>Maximizar tela</span> <small>F</small></button>
+            </div>
+            <div class="dica escondido" id="dica"></div>
+
+            <!-- controles de toque (só aparecem em celular) -->
+            <div class="controles escondido" id="controles">
+                <div class="dpad">
+                    <button data-dir="cima" aria-label="Cima"><i class="fas fa-caret-up"></i></button>
+                    <button data-dir="esquerda" aria-label="Esquerda"><i class="fas fa-caret-left"></i></button>
+                    <button data-dir="direita" aria-label="Direita"><i class="fas fa-caret-right"></i></button>
+                    <button data-dir="baixo" aria-label="Baixo"><i class="fas fa-caret-down"></i></button>
+                </div>
+                <button class="btn-a" id="btnA">A</button>
+            </div>
+
+            <!-- diálogo -->
+            <div class="dialogo escondido" id="dialogo">
+                <b id="dlgNome"></b>
+                <p id="dlgTexto"></p>
+                <small>▼ Espaço / clique</small>
+            </div>
+
+            <!-- transição de encontro -->
+            <div class="transicao" id="transicao"></div>
+
+            <!-- Tela inicial -->
+            <div class="painel" id="telaInicio">
+                <h1 class="titulo">📸 Clique Selvagem</h1>
+                <p class="sub">Explore o mapa, fotografe Bichins selvagens e transforme cada foto em uma carta de batalha.</p>
+                <div class="como">
+                    <div><b>Andar:</b> setas ou WASD · <b>Falar:</b> Espaço · <b>Álbum:</b> M</div>
+                    <div><b>Fotografar:</b> leve a mira até o Bichim, espere o foco ficar <span class="verde">verde</span> e clique</div>
+                    <div><b>Batalhar:</b> 🔥 vence 🌿 · 🌿 vence 💧 · 💧 vence 🔥</div>
+                    <div><b>Evoluir:</b> fotos repetidas e vitórias dão pontos · 20 → 2ª forma · 50 → 3ª forma</div>
+                </div>
+                <div class="botoes">
+                    <button class="botao" id="btnContinuar"><i class="fas fa-play"></i> Continuar</button>
+                    <button class="botao sec" id="btnNovo"><i class="fas fa-play"></i> Jogar</button>
+                </div>
+            </div>
+
+            <!-- Encontro: visor da câmera -->
+            <div class="painel escuro escondido" id="telaFoto">
+                <div class="foto-topo" id="fotoTitulo"></div>
+                <canvas id="fotoTela" width="640" height="400" aria-label="Visor da câmera"></canvas>
+                <div class="foto-base">
+                    <span class="filme" id="fotoFilme" title="Fotos restantes"></span>
+                    <button class="botao" id="fotoBtn"><i class="fas fa-camera"></i> Fotografar</button>
+                    <button class="botao sec" id="fotoFugir"><i class="fas fa-person-running"></i> Sair</button>
+                </div>
+            </div>
+
+            <!-- Carta nova -->
+            <div class="painel escondido" id="telaCarta">
+                <h2 class="titulo" id="novaTitulo">Nova carta!</h2>
+                <div id="novaCarta"></div>
+                <p class="sub" id="novaTexto"></p>
+                <button class="botao" id="novaOk"><i class="fas fa-check"></i> Continuar</button>
+            </div>
+
+            <!-- Evolução -->
+            <div class="painel escuro escondido" id="telaEvolucao">
+                <h2 class="titulo" id="evoTitulo"></h2>
+                <img class="evo-arte" id="evoArte" alt="">
+                <div id="evoCarta"></div>
+                <p class="sub" id="evoTexto"></p>
+                <button class="botao escondido" id="evoOk"><i class="fas fa-check"></i> Continuar</button>
+            </div>
+
+            <!-- Álbum -->
+            <div class="painel escuro rolavel escondido" id="telaAlbum">
+                <div class="album-topo">
+                    <h2 class="titulo pequeno">📖 Álbum</h2>
+                    <button class="botao mini sec" id="albumFechar"><i class="fas fa-xmark"></i> Fechar</button>
+                </div>
+                <h3 class="album-sub">🃏 Baralho de batalha <small id="albumBaralhoInfo"></small></h3>
+                <div class="album-baralho" id="albumBaralho"></div>
+                <h3 class="album-sub">📖 Bichins <small id="albumEspeciesInfo"></small></h3>
+                <div class="album-especies" id="albumEspecies"></div>
+            </div>
+
+            <!-- Detalhe de uma criatura do álbum -->
+            <div class="painel escuro escondido" id="telaDetalhe">
+                <div id="detCarta"></div>
+                <div class="botoes">
+                    <button class="botao" id="detBaralho"></button>
+                    <button class="botao teste escondido" id="detFoto" title="Só no protótipo (tecla +)"><i class="fas fa-plus"></i> Foto</button>
+                    <button class="botao sec" id="detVoltar"><i class="fas fa-arrow-left"></i> Voltar</button>
+                </div>
+            </div>
+
+            <!-- Batalha -->
+            <div class="painel escuro escondido" id="telaBatalha">
+                <h2 class="bat-titulo" id="batTitulo">Batalha</h2>
+                <div class="arena">
+                    <div class="lado">
+                        <small>Você</small>
+                        <div class="slot-carta" id="batEu"></div>
+                        <div class="reserva" id="batReservaEu"></div>
+                    </div>
+                    <div class="vs">VS</div>
+                    <div class="lado">
+                        <small>Adversário</small>
+                        <div class="slot-carta" id="batEle"></div>
+                        <div class="reserva" id="batReservaEle"></div>
+                    </div>
+                </div>
+                <p class="bat-log" id="batLog"></p>
+                <p class="bat-dica" id="batDica"></p>
+                <div class="botoes">
+                    <button class="botao" id="batAtacar">⚔️ Atacar</button>
+                    <button class="botao sec" id="batDefender">🛡️ Defender</button>
+                    <button class="botao sec" id="batTrocar">🔄 Trocar</button>
+                </div>
+                <div class="bat-troca escondido" id="batTroca"></div>
+                <div class="bat-resultado escondido" id="batResultado">
+                    <h2 class="titulo" id="batResTitulo"></h2>
+                    <p class="sub" id="batResTexto"></p>
+                    <button class="botao" id="batContinuar"><i class="fas fa-check"></i> Continuar</button>
+                </div>
+            </div>
+
+            <div class="aviso" id="aviso"></div>
+        </div>
+    </main>
+
+    <footer class="game-footer">
+        <div class="footer-content">
+            <p>© 2026 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
+            <p>Projeto acadêmico sem fins lucrativos</p>
+        </div>
+    </footer>
+</body>
+</html>
