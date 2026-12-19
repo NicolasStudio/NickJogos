@@ -10,7 +10,7 @@
   const CS = window.CS;
   const $ = (id) => document.getElementById(id);
   const W = 640, H = 400;                  // tamanho do visor
-  let R = 58, FILME = 3, TEMPO_FOCO = 0.7;  // mira, filme e foco: vêm da câmera em cada encontro
+  let R = 58, FILME = 3, TEMPO_FOCO = 0.7, LENTIDAO = 1;  // mira, filme e foco: vêm da câmera em cada encontro
   const FOCO_MIN = 0.5;                     // abaixo disso a foto sai tremida
   const tela = $("fotoTela"), ctx = tela.getContext("2d");
 
@@ -25,7 +25,7 @@
 
   CS.iniciarFoto = function (areaId, especie, aoFim) {
     const e = CS.ESPECIES[especie], area = CS.AREAS[areaId], cam = CS.cameraAtual();
-    R = cam.mira; FILME = cam.filme; TEMPO_FOCO = cam.foco;
+    R = cam.mira; FILME = cam.filme; TEMPO_FOCO = cam.foco; LENTIDAO = cam.lentidao || 1;
     const paciencia = e.raridade === "rara" ? 12 : 16;   // segundos até ele cansar e ir embora
     f = {
       area, especie, e, aoFim, filme: FILME, t: 0, foco: 0, acabou: false, paciencia, pacMax: paciencia,
@@ -111,7 +111,7 @@
       else {
         if (!c.alvo) c.alvo = { x: 80 + Math.random() * (W - 160), y: 140 + Math.random() * (H - 230) };
         const dx = c.alvo.x - c.x, dy = c.alvo.y - c.y, d = Math.hypot(dx, dy);
-        const v = f.e.vel * 1.2 * (c.susto > 0 ? 1.8 : 1) * dt;
+        const v = f.e.vel * 1.2 * LENTIDAO * (c.susto > 0 ? 1.8 : 1) * dt;
         if (d <= v) { c.x = c.alvo.x; c.y = c.alvo.y; c.alvo = null; c.pausa = f.e.agitada ? 0.05 + Math.random() * 0.15 : 0.2 + Math.random() * (f.e.raridade === "rara" ? 0.35 : 0.75); }
         else { c.x += (dx / d) * v; c.y += (dy / d) * v; c.virar = dx < 0; }
       }
@@ -122,7 +122,7 @@
     // foco
     if (!f.acabou) {
       if (distancia() < R) f.foco = Math.min(1, f.foco + dt / TEMPO_FOCO);
-      else f.foco = Math.max(0, f.foco - dt / 0.35);
+      else f.foco = Math.max(0, f.foco - dt / (TEMPO_FOCO * 1.5));   // desfoca devagar, mais lento que focar
     }
     f.flash = Math.max(0, f.flash - dt * 3);
     f.msgT -= dt;

@@ -77,6 +77,13 @@
   const TECLA_DIR = { arrowdown: "baixo", s: "baixo", arrowup: "cima", w: "cima", arrowleft: "esquerda", a: "esquerda", arrowright: "direita", d: "direita" };
 
   // ---------- entrada ----------
+  // setas, espaço e PageUp/Down nunca rolam a página (só em campos de texto)
+  const TECLAS_ROLAGEM = [" ", "arrowup", "arrowdown", "arrowleft", "arrowright", "pageup", "pagedown", "home", "end"];
+  window.addEventListener("keydown", (ev) => {
+    const alvo = ev.target, tag = alvo && alvo.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || (alvo && alvo.isContentEditable)) return;
+    if (TECLAS_ROLAGEM.includes(ev.key.toLowerCase())) ev.preventDefault();
+  }, true);
   window.addEventListener("keydown", (ev) => {
     const k = ev.key.toLowerCase();
     if ($("telaAlbum").dataset.aberto && (k === "escape" || k === "m")) { CS.fecharAlbum(); return; }

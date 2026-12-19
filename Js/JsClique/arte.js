@@ -246,6 +246,23 @@
   };
   // objetos com imagem: reduzidos uma vez e desenhados com o pé no chão do quadrado
   const objetos = {};
+  // imagem com fundo escuro: apaga (só na tela, o arquivo fica igual) o escuro ligado à borda da imagem.
+  // "limiar" = brilho máximo (0-255) que ainda conta como fundo.
+  function semFundo(img, limiar) {
+    const w = img.width, h = img.height, c = document.createElement("canvas");
+    c.width = w; c.height = h; const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    const dados = g.getImageData(0, 0, w, h), p = dados.data, visto = new Uint8Array(w * h), fila = new Int32Array(w * h);
+    let ini = 0, fim = 0;
+    const escuro = (i) => Math.max(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]) <= limiar;
+    const por = (i) => { if (!visto[i] && escuro(i)) { visto[i] = 1; fila[fim++] = i; } };
+    for (let x = 0; x < w; x++) { por(x); por((h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { por(y * w); por(y * w + w - 1); }
+    while (ini < fim) {
+      const i = fila[ini++], x = i % w; p[i * 4 + 3] = 0;
+      if (x > 0) por(i - 1); if (x < w - 1) por(i + 1); if (i >= w) por(i - w); if (i < w * (h - 1)) por(i + w);
+    }
+    g.putImageData(dados, 0, 0); return c;
+  }
   for (const [nome, d] of Object.entries(CS.OBJETOS || {})) {
     const img = new Image();
     img.onload = () => {
@@ -257,7 +274,7 @@
         const [sx, sy, sw, sh] = d.recorte; c.height = Math.round(lado * sh / sw);
         if (d.filtro) g.filter = d.filtro;   // mudar o tamanho do canvas zera o filtro
         g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-      } else g.drawImage(img, 0, 0, c.width, c.height);
+      } else g.drawImage(d.fundoEscuro ? semFundo(img, d.fundoEscuro) : img, 0, 0, c.width, c.height);
       objetos[nome] = c;
     };
     img.src = d.src;
@@ -417,6 +434,7 @@
     if (!objeto(ctx, "totem", x, y)) { ctx.fillStyle = "#8a8378"; ctx.fillRect(x + 6, y - 20, 20, 50); }
   };
   CS.desenharPlaca = function (ctx, x, y) {
+    if (objeto(ctx, "placa", x, y)) return;
     elipse(ctx, x + 16, y + 29, 9, 3, "rgba(0,0,0,0.2)");
     ctx.fillStyle = "#6b4420"; ctx.fillRect(x + 14, y + 14, 4, 16);
     ctx.fillStyle = "#c08a4a"; ctx.strokeStyle = "#5e3a18"; ctx.lineWidth = 2;

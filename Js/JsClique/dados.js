@@ -170,13 +170,14 @@ CS.MULT_ESTAGIO = [1, 1.35, 1.75];                      // atributos de cada for
 CS.MULT_BRILHANTE = 1.1;
 // câmeras: a Dona Ipê troca por uma melhor quando a missão (fotos perfeitas) é cumprida.
 // mira = raio da mira no visor; foco = segundos para o foco encher; filme = fotos por encontro;
+// lentidao = multiplica a velocidade do Bichim no visor (só as duas últimas: ele parece mais lento);
 // meta = fotos perfeitas para ganhar a próxima (o contador zera a cada câmera nova)
 CS.CAMERAS = [
   { nome: "Câmera velha",        icone: "📷", mira: 38, foco: 1.6,  filme: 3, meta: 20 },
   { nome: "Câmera compacta",     icone: "📷", mira: 43, foco: 1.35, filme: 3, meta: 50 },
   { nome: "Câmera digital",      icone: "📸", mira: 48, foco: 1.1,  filme: 3, meta: 100 },
-  { nome: "Câmera profissional", icone: "📸", mira: 53, foco: 0.9,  filme: 4, meta: 200 },
-  { nome: "Teleobjetiva",        icone: "🔭", mira: 58, foco: 0.75, filme: 4, meta: null },
+  { nome: "Câmera profissional", icone: "📸", mira: 53, foco: 0.9,  filme: 4, meta: 200, lentidao: 0.85 },
+  { nome: "Teleobjetiva",        icone: "🔭", mira: 58, foco: 0.75, filme: 4, meta: null, lentidao: 0.7 },
 ];
 CS.cameraAtual = () => CS.CAMERAS[Math.min((CS.estado && CS.estado.camera) || 0, CS.CAMERAS.length - 1)];
 
@@ -225,6 +226,8 @@ CS.OBJETOS = {
   // Usina Velha: prédio no Rio Grande, barris (obstáculo) e poças verdes (enfeite do chão)
   usina: { src: "Img/ImagemClique/mapa/usina.png", largura: 11, base: 0.97 },
   barris: { src: "Img/ImagemClique/mapa/barris.png", largura: 1.8, base: 0.92 },
+  placa:  { src: "Img/ImagemClique/mapa/placa.png", largura: 2.1, base: 0.95, fundoEscuro: 75,
+    filtro: "saturate(1.2) brightness(1.06) drop-shadow(0 0 1.5px #2b1607) drop-shadow(0 0 1px #2b1607) drop-shadow(0 4px 3px rgba(0, 0, 0, 0.45))" },   // fundo escuro apagado só na tela
   "poca-toxica": { src: "Img/ImagemClique/mapa/poca-toxica.png", largura: 2.4, base: 0.74, filtro: "drop-shadow(0 0 4px rgba(120, 255, 60, 0.6))" },
   "entrada-vulcanica": { src: "Img/ImagemClique/mapa/entrada-vulcanica.png", largura: 2.6, base: 0.9 },
   "arvore-queimada": { src: "Img/ImagemClique/mapa/arvore-queimada.png", largura: 1.7, base: 0.93,
