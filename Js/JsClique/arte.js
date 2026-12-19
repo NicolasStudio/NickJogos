@@ -253,11 +253,17 @@
       c.width = Math.round(lado); c.height = Math.round(lado * img.height / img.width);
       const g = c.getContext("2d"); g.imageSmoothingQuality = "high";
       if (d.filtro) g.filter = d.filtro;   // ajuste só na hora de desenhar (a imagem fica como está)
-      g.drawImage(img, 0, 0, c.width, c.height);
+      if (d.recorte) {   // só um pedaço de uma folha com várias peças
+        const [sx, sy, sw, sh] = d.recorte; c.height = Math.round(lado * sh / sw);
+        if (d.filtro) g.filter = d.filtro;   // mudar o tamanho do canvas zera o filtro
+        g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      } else g.drawImage(img, 0, 0, c.width, c.height);
       objetos[nome] = c;
     };
     img.src = d.src;
   }
+  // nome ou lista de nomes: na lista, cada quadrado pega sempre a mesma variação
+  const escolher = (v, tx, ty) => (Array.isArray(v) ? v[Math.floor(hash(tx * 7 + 1, ty * 3 + 2) * v.length) % v.length] : v);
   function objeto(ctx, nome, x, y) {
     const c = objetos[nome]; if (!c) return false;
     const d = CS.OBJETOS[nome], w = d.largura * T, h = w * c.height / c.width;
@@ -266,7 +272,36 @@
     return true;
   }
   function grama(ctx, x, y, tx, ty) {
-    if (textura(ctx, CS.CHAO_BASE, x, y)) return;
+    const enfeite = () => CS.CHAO_ENFEITES && hash(tx * 5 + 3, ty * 11 + 7) < 0.07 && objeto(ctx, escolher(CS.CHAO_ENFEITES, ty, tx), x, y);
+    if (textura(ctx, CS.CHAO_BASE, x, y)) { enfeite(); return; }
+    if (CS.CHAO_ESTILO === "metal") {   // piso de chapas de metal (usina)
+      const h = hash(tx, ty);
+      ctx.fillStyle = CS.CHAO_COR || "#4b525a"; ctx.fillRect(x, y, T + 1, T + 1);
+      ctx.fillStyle = "rgba(255,255,255," + (0.03 + h * 0.04) + ")"; ctx.fillRect(x + 1, y + 1, T - 2, T - 2);
+      ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, T - 1, T - 1);
+      ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(x + 1, y + 1, T - 2, 1);
+      ctx.fillStyle = "rgba(0,0,0,0.4)"; for (const [a, b] of [[3, 3], [T - 5, 3], [3, T - 5], [T - 5, T - 5]]) ctx.fillRect(x + a, y + b, 2, 2);
+      if (h > 0.7) { ctx.fillStyle = "rgba(140,80,30,0.25)"; ctx.beginPath(); ctx.ellipse(x + 8 + h * 14, y + 10 + h * 10, 5, 3, h * 3, 0, Math.PI * 2); ctx.fill(); }   // ferrugem
+      enfeite();
+      return;
+    }
+    if (CS.CHAO_COR) {   // chão de caverna provisório (até chegar a textura): manchas e rachaduras
+      ctx.fillStyle = CS.CHAO_COR; ctx.fillRect(x, y, T + 1, T + 1);
+      const h = hash(tx, ty), h2 = hash(tx + 17, ty * 3 + 5), h3 = hash(tx * 7 + 2, ty + 11);
+      // manchas grandes que atravessam os quadrados (posição pelo mundo, não pelo quadrado)
+      ctx.fillStyle = "rgba(0,0,0," + (0.03 + 0.05 * hash(tx * 3, ty * 5)) + ")"; ctx.fillRect(x, y, T + 1, T + 1);
+      ctx.fillStyle = "rgba(255,255,255,0.045)";
+      ctx.beginPath(); ctx.ellipse(x + 6 + h * 20, y + 6 + h2 * 20, 7 + h3 * 6, 4 + h * 3, h2 * 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,0.2)";
+      ctx.beginPath(); ctx.ellipse(x + 4 + h2 * 24, y + 5 + h3 * 22, 4 + h * 3, 2 + h2 * 2, h * 3, 0, Math.PI * 2); ctx.fill();
+      if (h3 > 0.6) {   // rachadura fina
+        ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = 1; ctx.beginPath();
+        ctx.moveTo(x + h * 10, y + 8 + h2 * 16); ctx.lineTo(x + 12 + h2 * 6, y + 12 + h * 8); ctx.lineTo(x + 22 + h3 * 8, y + 6 + h * 14); ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(x + h3 * 26, y + h * 26, 2, 2);
+      enfeite();
+      return;
+    }
     ctx.fillStyle = (tx + ty) % 2 ? "#86c96a" : "#82c566"; ctx.fillRect(x, y, T, T);
     const h = hash(tx, ty);
     if (h > 0.55) { ctx.fillStyle = "#6fb357"; ctx.fillRect(x + 6 + h * 14, y + 8 + h * 10, 2, 5); ctx.fillRect(x + 10 + h * 12, y + 7 + h * 10, 2, 6); }
@@ -281,9 +316,9 @@
     }
     if (ch === "b") {   // ponte: água embaixo e tábuas por cima
       if (!textura(ctx, "agua", x, y, (t * 5) % (4 * T))) { ctx.fillStyle = "#4aa3df"; ctx.fillRect(x, y, T, T); }
-      ctx.fillStyle = "#8a5a2b"; ctx.fillRect(x, y + 3, T + 1, T - 6);
+      ctx.fillStyle = "#8a5a2b"; ctx.fillRect(x - 1, y + 3, T + 2, T - 6);   // passa 1px dos lados: sem fresta entre quadrados
       for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? "#b07a42" : "#a26e3a"; ctx.fillRect(x + i * 8 + 1, y + 4, 6.5, T - 8); }
-      ctx.fillStyle = "#5e3a18"; ctx.fillRect(x, y + 1, T + 1, 3); ctx.fillRect(x, y + T - 4, T + 1, 3);
+      ctx.fillStyle = "#5e3a18"; ctx.fillRect(x - 1, y + 1, T + 2, 3); ctx.fillRect(x - 1, y + T - 4, T + 2, 3);
       return;
     }
     if (ch === "l") {   // lava: textura que escorre bem devagar e brilha pulsando
@@ -310,6 +345,7 @@
       ctx.beginPath(); ctx.moveTo(x + 14 - o, y + 24); ctx.quadraticCurveTo(x + 20 - o, y + 20, x + 26 - o, y + 24); ctx.stroke();
       return;
     }
+    if (area && area.semMato) { grama(ctx, x, y, tx, ty); return; }   // caverna: o chão todo tem Bichins
     if (area && area.textura && textura(ctx, area.textura, x, y)) return;
     grama(ctx, x, y, tx, ty);
     if (area) {
@@ -333,6 +369,53 @@
     }
   };
   // placa de madeira (desenhada junto com os objetos)
+  // entrada de caverna (no mapa de fora) ou saída iluminada (dentro da caverna)
+  CS.desenharEntrada = function (ctx, x, y, saida, t, lado) {
+    if (!saida) {
+      if (objeto(ctx, CS.ENTRADA || "entrada-caverna", x, y)) return;
+      ctx.fillStyle = "#6b625a"; ctx.beginPath(); ctx.ellipse(x + T / 2, y + T - 2, T * 0.8, T * 1.05, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#151210"; ctx.beginPath(); ctx.ellipse(x + T / 2, y + T, T * 0.55, T * 0.8, 0, Math.PI, 0); ctx.fill();
+      return;
+    }
+    if (CS.SAIDA_ESTILO === "porta") {   // saída de prédio: porta aberta com a luz do dia
+      const luz = ctx.createLinearGradient(0, y + T, 0, y - T * 2);
+      luz.addColorStop(0, "rgba(255,248,215,0.45)"); luz.addColorStop(1, "rgba(255,248,215,0)");
+      ctx.fillStyle = luz; ctx.beginPath(); ctx.moveTo(x + 4, y + T); ctx.lineTo(x + T - 4, y + T); ctx.lineTo(x + T + 14, y - T * 2); ctx.lineTo(x - 14, y - T * 2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#6b727a"; ctx.fillRect(x - 2, y - 8, 6, T + 8); ctx.fillRect(x + T - 4, y - 8, 6, T + 8); ctx.fillRect(x - 2, y - 8, T + 4, 5);
+      const dia = ctx.createLinearGradient(0, y - 3, 0, y + T); dia.addColorStop(0, "#cfe9ff"); dia.addColorStop(1, "#fff8dc");
+      ctx.fillStyle = dia; ctx.fillRect(x + 4, y - 3, T - 8, T + 3);
+      ctx.fillStyle = "#7cc063"; ctx.fillRect(x + 4, y + T - 7, T - 8, 7);
+      return;
+    }
+    // saída: fenda estreita na rocha com a luz de fora entrando e se espalhando pelo chão.
+    // Desenhada girada para "lado" (de onde vem a luz) ficar para baixo (+y).
+    const [dx, dy] = lado || [0, 1], ang = Math.atan2(dy, dx) - Math.PI / 2, pulso = 0.05 * Math.sin(t * 2);
+    ctx.save(); ctx.translate(x + T / 2, y + T / 2); ctx.rotate(ang);
+    // cone de luz no chão da caverna (para dentro, -y)
+    const cone = ctx.createLinearGradient(0, T / 2, 0, -T * 2.6);
+    cone.addColorStop(0, "rgba(255,245,205," + (0.5 + pulso) + ")"); cone.addColorStop(1, "rgba(255,245,205,0)");
+    ctx.fillStyle = cone; ctx.beginPath(); ctx.moveTo(-7, T / 2); ctx.lineTo(7, T / 2); ctx.lineTo(T * 1.1, -T * 2.6); ctx.lineTo(-T * 1.1, -T * 2.6); ctx.closePath(); ctx.fill();
+    // paredes de rocha dos dois lados, irregulares, deixando a fenda no meio
+    const rocha = CS.PAREDE_COR || "#2a2420";
+    const lados = [[-1, [-16, -16, -9, -12, -7, -2, -6, 8, -8, 16, -16, 16]], [1, [16, -16, 9, -12, 7, -3, 6, 7, 8, 16, 16, 16]]];
+    for (const [, p] of lados) {
+      ctx.fillStyle = rocha; ctx.beginPath(); ctx.moveTo(p[0], p[1]);
+      for (let i = 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p[2], p[3]);
+      for (let i = 4; i < 9; i += 2) ctx.lineTo(p[i], p[i + 1]);
+      ctx.stroke();
+    }
+    // a luz dentro da fenda: mais forte do lado de fora
+    const fenda = ctx.createLinearGradient(0, T / 2, 0, -T / 2);
+    fenda.addColorStop(0, "#fffbe6"); fenda.addColorStop(0.6, "rgba(255,240,190,0.9)"); fenda.addColorStop(1, "rgba(255,230,170,0.35)");
+    ctx.fillStyle = fenda; ctx.beginPath(); ctx.moveTo(-9, -12); ctx.lineTo(-7, -2); ctx.lineTo(-6, 8); ctx.lineTo(-8, 16); ctx.lineTo(8, 16); ctx.lineTo(6, 7); ctx.lineTo(7, -3); ctx.lineTo(9, -12); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  };
+  CS.desenharObjeto = (ctx, nome, x, y) => objeto(ctx, nome, x, y);   // prédios grandes do mapa (ex.: usina)
+  CS.desenharTotem = function (ctx, x, y) {
+    if (!objeto(ctx, "totem", x, y)) { ctx.fillStyle = "#8a8378"; ctx.fillRect(x + 6, y - 20, 20, 50); }
+  };
   CS.desenharPlaca = function (ctx, x, y) {
     elipse(ctx, x + 16, y + 29, 9, 3, "rgba(0,0,0,0.2)");
     ctx.fillStyle = "#6b4420"; ctx.fillRect(x + 14, y + 14, 4, 16);
@@ -341,8 +424,8 @@
     ctx.fillStyle = "#8a5a2b"; ctx.fillRect(x + 7, y + 8, 18, 2); ctx.fillRect(x + 7, y + 12, 12, 2);
   };
   // pedra: desenhada junto com árvores e pessoas (ordem por linha), para não ser cortada pelo chão de baixo
-  CS.desenharPedra = function (ctx, x, y) {
-    if (objeto(ctx, "pedra", x, y)) return;
+  CS.desenharPedra = function (ctx, x, y, tx, ty, nome) {
+    if (objeto(ctx, nome || escolher(CS.PEDRA_BASE || "pedra", tx, ty), x, y)) return;
     {
       elipse(ctx, x + 16, y + 24, 13, 5, "rgba(0,0,0,0.18)");
       ctx.beginPath(); ctx.moveTo(x + 4, y + 24); ctx.quadraticCurveTo(x + 6, y + 6, x + 17, y + 6); ctx.quadraticCurveTo(x + 29, y + 8, x + 28, y + 24); ctx.closePath();
@@ -352,7 +435,39 @@
   };
   // árvores e casa são desenhadas depois (passam por cima do vizinho de cima)
   CS.desenharArvore = function (ctx, x, y, tx, ty) {
-    if (objeto(ctx, CS.ARVORE_BASE || "arvore", x, y)) return;
+    if (CS.PAREDE_COR) {   // parede de caverna: miolo de rocha escura; pedras só na borda que encosta no chão
+      ctx.fillStyle = CS.PAREDE_COR; ctx.fillRect(x, y, T + 1, T + 1);
+      const parede = (dx, dy) => !CS.tileEm || CS.tileEm(tx + dx, ty + dy) === "T";
+      let borda = false;
+      for (let dy = -1; dy <= 1 && !borda; dy++) for (let dx = -1; dx <= 1; dx++) if (!parede(dx, dy)) { borda = true; break; }
+      if (CS.PAREDE_ESTILO === "metal") {   // prédio: miolo escuro; parede de concreto de frente para o chão
+        if (!parede(0, 1)) {
+          ctx.fillStyle = "#6b727a"; ctx.fillRect(x, y - 8, T + 1, T + 8);
+          ctx.fillStyle = "#878e96"; ctx.fillRect(x, y - 8, T + 1, 3);
+          ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(x + (tx % 2 ? 15 : 0), y - 5, 1, T + 5);
+          for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? "#1d1d1d" : "#e0b520"; ctx.beginPath(); ctx.moveTo(x + i * 8, y + T); ctx.lineTo(x + i * 8 + 8, y + T); ctx.lineTo(x + i * 8 + 12, y + T - 5); ctx.lineTo(x + i * 8 + 4, y + T - 5); ctx.fill(); }
+          if (hash(tx, ty) > 0.75) { ctx.fillStyle = "#3d5a6b"; ctx.fillRect(x + 8, y + 2, 16, 8); ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.fillRect(x + 9, y + 3, 6, 2); }
+        } else if (borda) {
+          ctx.strokeStyle = "#3a4047"; ctx.lineWidth = 3;
+          for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1]]) if (!parede(dx, dy)) { ctx.beginPath(); ctx.moveTo(x + (dx > 0 ? T - 1.5 : dx < 0 ? 1.5 : 0), y + (dy < 0 ? 1.5 : 0)); ctx.lineTo(x + (dx > 0 ? T - 1.5 : dx < 0 ? 1.5 : T), y + (dy < 0 ? 1.5 : T)); ctx.stroke(); }
+        }
+        return;
+      }
+      if (!borda) {
+        const h = hash(tx, ty);
+        ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(x + 8 + h * 16, y + 10 + hash(ty, tx) * 12, 6, 3, h * 3, 0, Math.PI * 2); ctx.fill();
+        return;
+      }
+    }
+    if (objeto(ctx, escolher(CS.ARVORE_BASE || "arvore", tx, ty), x, y)) return;
+    if (CS.PAREDE_COR) {   // parede de caverna provisória (até chegar a imagem)
+      const h = hash(tx, ty), a = 8 + h * 8;
+      ctx.fillStyle = "#2b2622"; ctx.fillRect(x - 1, y - a, T + 2, T + a + 1);
+      ctx.fillStyle = h > 0.5 ? "#5a5049" : "#544a43";
+      ctx.beginPath(); ctx.moveTo(x, y + T); ctx.lineTo(x + 2, y - a + 4); ctx.lineTo(x + 12 + h * 6, y - a); ctx.lineTo(x + T - 3, y - a + 6); ctx.lineTo(x + T, y + T); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(x + 6, y - a + 6, 10, 3);
+      return;
+    }
     elipse(ctx, x + 16, y + 28, 14, 5, "rgba(0,0,0,0.2)");
     ctx.fillStyle = "#7a4d24"; ctx.fillRect(x + 12, y + 16, 8, 14);
     const h = hash(tx, ty), tom = h > 0.5 ? "#2f8a3a" : "#348f3f";

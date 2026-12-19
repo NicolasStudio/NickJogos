@@ -8,6 +8,9 @@
 //   letras de "pessoas": quem está no mapa (o chão embaixo é grama ou trilha)
 //  Os mapas se ligam pelas bordas: "saidas.leste" leva para outro mapa quando o
 //  jogador sai pela direita (d = quantas linhas descer/subir na chegada).
+//  % poça tóxica (bloqueia; %% = poça grande).
+//  R porta de prédio (o prédio é um "objeto" do mapa).
+//  Q entrada de caverna e E saída iluminada: "portas" leva para um ponto exato de outro mapa.
 // =============================================================
 (() => {
 const CS = window.CS;
@@ -19,6 +22,11 @@ CS.ESTILOS_MATO = {
   brejo:   { textura: "mato-brejo",   ceu: ["#a8d8d0", "#e6f5ef"], chao: "#5f9e8a", mato: "#3d7a66" },
   lixao:   { textura: "mato-brejo",   ceu: ["#c9d49a", "#eef2d6"], chao: "#7d8a3a", mato: "#5a6a22" },
   vulcao:  { textura: "mato-vulcao",  ceu: ["#ffc59e", "#ffe9d6"], chao: "#a8643d", mato: "#7d3f22" },
+  // caverna: não tem mato alto, os Bichins aparecem no chão todo (semMato)
+  // chance e passosMin: na caverna o chão todo é área de encontro, então a chance por passo é menor
+  caverna: { semMato: true, chance: 0.05, passosMin: 6, ceu: ["#4a4458", "#7a7290"], chao: "#5a5049", mato: "#3a332c" },
+  usina:   { semMato: true, chance: 0.05, passosMin: 6, ceu: ["#3a4a3a", "#6a8a62"], chao: "#4b525a", mato: "#2e3338" },
+  magma:   { semMato: true, chance: 0.05, passosMin: 6, ceu: ["#5a2a1a", "#a8543a"], chao: "#4a3028", mato: "#2e1c16" },
 };
 CS.CHANCE_ENCONTRO = 0.14;   // a cada passo no mato alto
 CS.MAPA_INICIAL = "vila";
@@ -38,8 +46,23 @@ const IPE = {
     "Cada lugar tem os seus Bichins. Se não achar um, procure em outro mato!",
     "Fotografar o mesmo Bichim de novo dá pontos para a carta dele, e com pontos ele evolui.",
     "No álbum dá para montar um baralho com até 3 cartas. Os treinadores do caminho vão testar você!",
+    "Ah, e mais uma coisa: essa sua câmera é bem velhinha…",
+    `Tire ${CS.CAMERAS[0].meta} fotos perfeitas com ela e volte aqui. Eu tenho uma melhor guardada para você!`,
     "Se esquecer de alguma coisa, é só vir falar comigo."],
   conversa(e) {
+    // missão da câmera cumprida: troca pela próxima e passa a nova missão
+    const cam = CS.cameraAtual();
+    if (cam.meta && (e.perfeitas || 0) >= cam.meta) {
+      e.camera = (e.camera || 0) + 1; e.perfeitas = 0; CS.salvar();
+      const nova = CS.cameraAtual();
+      return [`${cam.meta} fotos perfeitas?! Você merece coisa melhor que essa ${cam.nome.toLowerCase()}.`,
+        `Tome, ${nova.icone} uma ${nova.nome}! A mira é maior e o foco é mais rápido${nova.filme > cam.filme ? ", e cabe mais filme" : ""}.`,
+        nova.meta ? `Novo desafio: ${nova.meta} fotos perfeitas com ela. Depois volte aqui!` : "Essa é a melhor câmera que eu tenho. Agora o vale é todo seu!"];
+    }
+    const lembrete = cam.meta ? [`Como vai a missão? ${e.perfeitas || 0} de ${cam.meta} fotos perfeitas com a ${cam.nome.toLowerCase()}.`] : [];
+    return lembrete.concat(this.conversaNormal(e));
+  },
+  conversaNormal(e) {
     const especies = new Set(e.cartas.map((c) => c.especie)).size, total = CS.ORDEM.length;
     const vencidos = CS.treinadoresVencidos(e);
     if (especies < 4) return [`Já tem ${especies} Bichim${especies === 1 ? "" : "s"} no álbum? Que começo bonito!`,
@@ -93,7 +116,7 @@ CS.MAPAS = {
       "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
       "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
     ],
-    areas: { m: { estilo: "campina", nome: "Quintal da Vila", tabela: [["minhoca", 45], ["tatu", 35], ["folhuja", 20]] } },
+    areas: { m: { estilo: "campina", nome: "Quintal da Vila", tabela: [["minhoca", 40], ["tatu", 30], ["joaninha", 15], ["folhuja", 15]] } },
     pessoas: {
       I: IPE,
       A: { id: "tito", nome: "Tito", ...GAROTO, dir: 3,
@@ -133,7 +156,7 @@ CS.MAPAS = {
       "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
       "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
     ],
-    areas: { m: { estilo: "campina", nome: "Campina", tabela: [["folhuja", 35], ["arara", 25], ["tatu", 20], ["brotinho", 20]] } },
+    areas: { m: { estilo: "campina", nome: "Campina", tabela: [["folhuja", 30], ["arara", 25], ["coelho", 25], ["brotinho", 20]] } },
     pessoas: {
       1: treinador("juca", "Juca", GAROTO, [{ especie: "tatu" }],
            ["Parado aí! Ninguém passa por esta trilha sem batalhar comigo!"],
@@ -141,7 +164,7 @@ CS.MAPAS = {
       2: treinador("bia", "Bia", ESCOTEIRA, [{ especie: "folhuja" }, { especie: "arara" }],
            ["Sou escoteira e já fotografei metade da campina!", "Mostra o seu baralho!"],
            "Uau! Vou ter que treinar mais.", "Sabia que a corujinha Folhuja gosta das moitas perto das árvores?", { dir: 1 }),
-      3: treinador("tonho", "Tonho", MOCHILEIRO, [{ especie: "brotinho" }, { especie: "tatu", bonus: 1.05 }],
+      3: treinador("tonho", "Tonho", MOCHILEIRO, [{ especie: "joaninha" }, { especie: "tatu", bonus: 1.05 }],
            ["Estou subindo a trilha faz três dias. Uma batalha para descansar as pernas?"],
            "Boa! Você batalha melhor do que eu caminho.", "Lá na frente tem uma garota que não deixa ninguém passar sem batalhar…", { dir: 0 }),
       L: { id: "lia", nome: "Lia", folha: "lia", camisa: "#d9643a", cabelo: "#5a2e14", dir: 1,
@@ -160,17 +183,17 @@ CS.MAPAS = {
   rio: {
     nome: "Rio Grande",
     linhas: [
-      "TTTTTTTTTTTTTTTTTTT~~~~~TTTTTTTTTTTTTTTTTTTT",
-      "TTTTTTTTTTTTTTTTTTT~~~~~TTTTTTTTTTTTTTTTTTTT",
-      "TT.........o.......T~~~~~......T.........TTT",
-      "TT......ppppp.......~~~~~.................TT",
-      "TT...ppppppppp......~~~~~.TT......pppppp..TT",
-      "TT...pppppppppp....T~~~~~T...o.Tppppppppp.TT",
-      "TT...ppppppppp......~~~~~......*ppppppppp.TT",
-      "TT..o..pppppp..T....~~~~~.o.T...ppppppppp.TT",
-      "TT..............T..~~~~~o.....T..pppppp...TT",
-      "TT.P...............~~~~~.................*TT",
-      "===================bbbbb=======...........TT",
+      "TTTTTTTT=TTTTTTTTTT~~~~~TTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTT=TTTTTTTTTT~~~~~TTTTTTTTTTTTTTTTTTTT",
+      "TT......=..o.......T~~~~~......uuuuuuuuuuuTT",
+      "TT......=pppp.......~~~~~......uuuuuuuuuuuTT",
+      "TT...ppp=ppppp......~~~~~.TT...uuuuuuuuuuuTT",
+      "TT...ppp=pppppp....T~~~~~T...o.uuuuuuuuuuuTT",
+      "TT...ppp=ppppp......~~~~~......uuuuuuuuuuuTT",
+      "TT..o..p=pppp..T....~~~~~.o.T..uuuuuuuuuuuTT",
+      "TT......=.......T..~~~~~o.....TuuuuuuuuuuuTT",
+      "TT.P....=..........~~~~~.......uuuuuRuuuuuTT",
+      "===================bbbbb==============.P..TT",
       "TT................~~~~~T......=...........TT",
       "TT.T...T..........~~~~~.o.....=...........TT",
       "TT......T...T1..B.~~~~~.T.....=.....T.....TT",
@@ -199,7 +222,7 @@ CS.MAPAS = {
     ],
     areas: {
       p: { estilo: "brejo", nome: "Margem do Rio", tabela: [["garoa", 45], ["minhoca", 20], ["brotinho", 20], ["enguinho", 15]] },
-      n: { estilo: "lixao", nome: "Lixão do Rio", tabela: [["gosma", 55], ["rolabosta", 25], ["minhoca", 20]] },
+      n: { estilo: "lixao", nome: "Lixão do Rio", tabela: [["gosma", 50], ["rolabosta", 30], ["minhoca", 20]] },
     },
     pessoas: {
       B: { id: "bento", nome: "Seu Bento", folha: "bento", camisa: "#4a6fb0", cabelo: "#cfcfcf", dir: 2,
@@ -212,11 +235,14 @@ CS.MAPAS = {
            "Hunf! Pelo menos você luta melhor do que eu pesco.",
            ["Hahaha! Tá bom, tá bom, perdi feio!", "Do outro lado da ponte de baixo fica o caminho para a Mata Fechada.", "E se vir um peixe grande por lá, não espanta, viu?"],
            { dir: 1, visao: 2, folha: "chico" }),
-      3: treinador("kaique", "Kaique", GAROTO, [{ especie: "tatu", bonus: 1.05 }, { especie: "garoa", bonus: 1.1 }],
+      3: treinador("kaique", "Kaique", GAROTO, [{ especie: "coelho", bonus: 1.05 }, { especie: "garoa", bonus: 1.1 }],
            ["Ninguém entra na Mata Fechada sem passar por mim!"], "Tá, pode ir… mas cuidado com o guarda.", "O guarda da mata só deixa passar quem já tem bastante Bichim no álbum.", { dir: 0, visao: 2 }),
     },
-    placas: { "3,9": "Rio Grande\n← Trilha da Campina · Mata Fechada → (pela ponte de baixo)", "12,26": "LIXÃO DO RIO\nProibido jogar lixo!\n(alguém não leu esta placa…)" },
-    saidas: { oeste: { mapa: "trilha", d: 0 }, leste: { mapa: "mata", d: 0 } },
+    placas: { "39,10": "Usina Velha\nFechada. Perigo: radiação!\n(dizem que uns papagaios moram lá dentro)", "3,9": "Rio Grande\n↑ Lagoa Azul · ← Trilha da Campina\nMata Fechada → (pela ponte de baixo)", "12,26": "LIXÃO DO RIO\nProibido jogar lixo!\n(alguém não leu esta placa…)" },
+    saidas: { oeste: { mapa: "trilha", d: 0 }, leste: { mapa: "mata", d: 0 }, norte: { mapa: "lagoa", d: 0 } },
+    // prédio grande desenhado por cima do mapa (pé no quadrado x, y); R é a porta
+    objetos: [{ nome: "usina", x: 36, y: 9 }],
+    portas: { "36,9": { mapa: "usina", x: 15, y: 13, dir: 3 } },
   },
 
   // ---------------- Mata Fechada ----------------
@@ -225,12 +251,12 @@ CS.MAPAS = {
     linhas: [
       "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
       "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-      "TTTTT*.TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-      "TTT.kkkkkTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT====G=====",
-      "TTT*kkkkkkTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT=TTT.TTTTT",
-      "TTo.kkkkk.TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT=TTTTTTTTT",
-      "TTT*..=...TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT=TTTTTTTTT",
+      "TTTTTTQTTTTTTTTTTTTTTT..uUu..TTTTTTTTTTTTTTTTTTTTT",
+      "TTTTT*.TTTTTTTTTTTTTT.qqq.qqq.TTTTTTTTTTTTTTTTTTTT",
+      "TTT.kkkkkTTTTTTTTTTTT.qqqqqqq.TTTTTTTTTT====G=====",
+      "TTT*kkkkkkTTTTTTTTTTT..qqqqq..TTTTTTTTTT=TTT.TTTTT",
+      "TTo.kkkkk.TTTTTTTTTTTT...q...TTTTTTTTTTT=TTTTTTTTT",
+      "TTT*..=...TTTTTTTTTTTTTTT.TTTTTTTTTTTTTT=TTTTTTTTT",
       "TTT....=.*TTTTTTTT=============TTTTTTTTT=TTT...TTT",
       "TTTTT.T.=TTTTTTTTT=TTTTTTTTTTT=TTTTTTTTT=TT...o.TT",
       "TTTTTTTT=TTTTTTTTT=TTTT.TTTTTT=TTTTTTTTT=====k..TT",
@@ -256,7 +282,11 @@ CS.MAPAS = {
       "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
       "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
     ],
-    areas: { k: { estilo: "mata", nome: "Mata Fechada", tabela: [["folhuja", 30], ["mariposa", 25], ["brotinho", 25], ["rolabosta", 20]] } },
+    areas: {
+      k: { estilo: "mata", nome: "Mata Fechada", tabela: [["folhuja", 30], ["mariposa", 25], ["brotinho", 25], ["rolabosta", 20]] },
+      // clareira escondida: o Itazinho é difícil de achar (aparece pouco)
+      q: { estilo: "mata", nome: "Clareira do Totem", tabela: [["folhuja", 48], ["mariposa", 47], ["totem", 5]] },
+    },
     pessoas: {
       1: treinador("lu", "Lu", ESCOTEIRA, [{ especie: "folhuja", estagio: 1 }, { especie: "mariposa" }],
            ["Me perdi na mata… mas achei você! Batalha?"], "Ufa, pelo menos a batalha foi divertida!", "Se se perder, siga a trilha de terra.", { dir: 1, visao: 2, saiDoCaminho: [0, -1] }),
@@ -272,17 +302,18 @@ CS.MAPAS = {
              falaLibera: ["Hum… 5 Bichins diferentes no álbum? Você é experiente mesmo.", "Pode passar. E cuidado com a lava!"],
              depois: ["Boa sorte na encosta. Dizem que o Caio treina lá no alto."] } },
     },
-    placas: { "2,26": "Mata Fechada\nNão saia da trilha!\nEncosta do Vulcão → (pelo posto do guarda)" },
+    placas: { "25,2": "Um totem antigo, coberto de musgo.\nDizem que um Bichim de pedra cochila nesta clareira… mas quase ninguém o vê.", "2,26": "Mata Fechada\nNão saia da trilha!\nEncosta do Vulcão → (pelo posto do guarda)" },
     saidas: { oeste: { mapa: "rio", d: 0 }, leste: { mapa: "encosta", d: 30 } },
+    portas: { "6,2": { mapa: "gruta", x: 5, y: 25, dir: 2 } },
   },
 
   // ---------------- Encosta do Vulcão ----------------
   encosta: {
-    nome: "Encosta do Vulcão", chao: "chao-vulcao", arvore: "arvore-queimada", tom: "rgba(140, 55, 20, 0.08)",
+    nome: "Encosta do Vulcão", chao: "chao-vulcao", arvore: "arvore-queimada", pedra: ["pedra-vulc-1", "pedra-vulc-2", "pedra-vulc-3"], tom: "rgba(140, 55, 20, 0.08)",
     linhas: [
       "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
       "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-      "TT.............ooooooooooo............TT",
+      "TT.............ooooooooooo......uQu...TT",
       "TT...........ooolllllllllooo..........TT",
       "TT..........ooolllllllllllloo........TTT",
       "TT.lll.o....oollllllllllllloo.........TT",
@@ -339,6 +370,194 @@ CS.MAPAS = {
     },
     placas: { "3,33": "Encosta do Vulcão\nCuidado com a lava!", "22,11": "Cratera\nAqui treina o melhor treinador do vale." },
     saidas: { oeste: { mapa: "mata", d: -30 } },
+    entrada: "entrada-vulcanica",   // imagem da boca de caverna deste mapa (padrão: entrada-caverna)
+    portas: { "33,2": { mapa: "magma", x: 16, y: 23, dir: 3 } },
+  },
+  // ---------------- Lagoa Azul (norte do Rio Grande) ----------------
+  lagoa: {
+    nome: "Lagoa Azul",
+    linhas: [
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TT...................................T.uQu..TT",
+      "TTo.......aaaaa..T....T..*...aaaaaa..T..=...TT",
+      "TT.......aaaaaaaa...........aaaaaaaaa...=...TT",
+      "TT.....aaaaaaaaaaa...*......Taaaaaaa....=...TT",
+      "TT......aaaaaaaaa..~o.~T.~~~..T.........=...TT",
+      "TTT.TT....aaaa.~~~.~~~~~~~~~~~.~~~T...T.=...TT",
+      "TT...T........~~~~~~~~~~~~~~~~~~.~~.....=3..TT",
+      "TT.........~.~~~~~~~~~~~~~~~~~~~~~......=...TT",
+      "TT.........~.~~~~~~~~.....~~~~~~~~.~~T..=...TT",
+      "TT.T.....T~~~~~~~~~.Tii1iiT.~~~~~~~~.T..=..oTT",
+      "TT........~~~~~~~~~.iiiiiii.~~~~~~~~~~~.=..oTT",
+      "TT......===bbbbbbb=====i=====bbbbbbbb====...TT",
+      "TT......=~.~~~~~~~~.iiiiiii..~~~~~~~~~......TT",
+      "TT......=~~~~~~~~~~.o.iiii..~~~~~~~~~T......TT",
+      "TT..o...=~~~~~~~~~~~~.T..T~~~~~~~~~~~..*....TT",
+      "TT.aa...=.~~~~~~~~~~~~~~~~~~~~~~~~~~........TT",
+      "TT.aa.T.=.To~~~~~~~~~~~~~~~~~~~~~~~~......T.TT",
+      "TTaaaa..=..T.~~~~~~~~~~~~~~~~~~~~~~..*......TT",
+      "TTaaaa..=.....~~.~~~~~~~~~~~~~~~~...........TT",
+      "TTaaa...=2........~~~~~~~~~~.~.~..T.........TT",
+      "TTTaa...=.Taaaa....~~~~~~~~~.T...T.aa..a....TT",
+      "TT.aa...=.aaaaaaa..~~~~~........aaaaaaaaa...TT",
+      "TT......=.aaaaaaa..~~~~~.T....oaaaaaaaaaaa..TT",
+      "TT......=.aaaaaaaT.~~~~~.......aaaaaaaaaaa..TT",
+      "TT*.....=.aaaaaaa..~~~~~......Taaaaaaaaaaa..TT",
+      "TT..T...=.aaaaaaa..~~~~~....T....aaaaaaaa...TT",
+      "TT......=..Taaa....~~~~~.....*....a.aa......TT",
+      "TT......=..T..T....~~~~~..............T.....TT",
+      "TT...*..=.*........~~~~~.....*.........*..T.TT",
+      "TTT....P=..*.......~~~~~....................TT",
+      "TTTTTTTT=TTTTTTTTTT~~~~~TTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTT=TTTTTTTTTT~~~~~TTTTTTTTTTTTTTTTTTTTTT",
+    ],
+    areas: {
+      a: { estilo: "brejo", nome: "Margem da Lagoa", tabela: [["garoa", 40], ["enguinho", 25], ["brotinho", 20], ["arara", 15]] },
+      i: { estilo: "brejo", nome: "Ilha da Lagoa", tabela: [["enguinho", 45], ["garoa", 35], ["folhuja", 20]] },
+    },
+    pessoas: {
+      1: treinador("marina", "Marina", NADADORA, [{ especie: "garoa", estagio: 1 }, { especie: "enguinho" }],
+           ["Esta ilha é minha! Quem atravessa a ponte tem que batalhar."], "Tá, a ilha é sua também… por hoje.", "As enguias gostam do mato da ilha.", { dir: 0, visao: 2 }),
+      2: treinador("pedrinho", "Pedrinho", GAROTO, [{ especie: "coelho" }, { especie: "garoa", bonus: 1.05 }],
+           ["Vim pescar e achei um treinador! Bora?"], "Perdi… mas pelo menos não perdi a vara de pesca.", "Dizem que tem uma gruta lá no alto, do outro lado da lagoa.", { dir: 1, visao: 2 }),
+      3: treinador("dani", "Dani", NADADORA, [{ especie: "enguinho", estagio: 1 }, { especie: "arara" }],
+           ["Treino na lagoa todo dia. Hoje eu treino com você!"], "Você é rápido! Mais rápido que minha enguia.", "A entrada da gruta fica entre as pedras, lá em cima.", { dir: 1, visao: 2 }),
+    },
+    placas: { "7,31": "Lagoa Azul\n↓ Rio Grande · ↗ Gruta (no alto, entre as pedras)" },
+    saidas: { sul: { mapa: "rio", d: 0 } },
+    portas: { "40,2": { mapa: "gruta", x: 34, y: 6, dir: 1 } },
+  },
+
+  // ---------------- Gruta da Mata (caverna entre a Mata Fechada e a Lagoa Azul) ----------------
+  gruta: {
+    nome: "Gruta da Mata", chao: "chao-caverna", chaoCor: "#4d4540", paredeCor: "#1a1614",
+    arvore: ["rocha-cinza-1", "rocha-cinza-2", "rocha-cinza-3"], pedra: "pedra-cinza",
+    enfeites: ["pedrinhas-cinza-1", "pedrinhas-cinza-2"], tom: "rgba(10, 8, 25, 0.28)",
+    linhas: [
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTggTTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTgggggTETTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTgggggg...TTT",
+      "TTTTTTTTTTogggTTTTTTTTTTTTTTgggggggggTTT",
+      "TTTTTTTTgggo2ggggTTTTTTTTTTTgggggggggTTT",
+      "TTTTTTTTgggggggggTTTTTTTTTTTTgggggggTTTT",
+      "TTTTTTTTggggggggggTTTTTTTTTTTTTggoTTTTTT",
+      "TTTTTTTTggggggggggTTTTTTTTTTTTTTggTTTTTT",
+      "TTTTTTTTggogoggggTTTTTTTTTTggggTggTTTTTT",
+      "TTTTTTTTTgggggggTTTTTTTTTgggggggggTTTTTT",
+      "TTTTTTTTTTTTggggggggTTTTTgggggggggTTTTTT",
+      "TTTTTTTTTTTTTgggggoggTTTTgggggggggTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTgoTTTTgggggggggTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTggTTTTTgggggggTTTTTTT",
+      "TTTTTTTTTTTTTTTTggg1ggTTTTTgggggTTTTTTTT",
+      "TTTTTTTTTTTTTTggggggggggoTTTTggTTTTTTTTT",
+      "TTTTTTTTTTTTTTggoggggggggTTTTggTTTTTTTTT",
+      "TTTTTToTTTTTTTgogggg~~~ggggggggTTTTTTTTT",
+      "TTTTgggggggTTTggggg~~~~~gggggggTTTTTTTTT",
+      "TTTgggggggggTTTggggg~~~gTTTTTTTTTTTTTTTT",
+      "TTTggggogggggggggggggggTTTTTTTTTTTTTTTTT",
+      "TTTg..gggggggggggggggTTTTTTTTTTTTTTTTTTT",
+      "TTTTET.ogggTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTggTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    ],
+    areas: { g: { estilo: "caverna", nome: "Gruta da Mata", tabela: [["tatu", 35], ["rolabosta", 25], ["minhoca", 25], ["mariposa", 15]] } },
+    pessoas: {
+      1: treinador("teo", "Téo", MOCHILEIRO, [{ especie: "tatu", estagio: 1 }, { especie: "rolabosta" }, { especie: "mariposa" }],
+           ["Sou espeleólogo: estudo cavernas. E batalho no escuro!"], "Você enxerga bem no escuro, hein?", "Esta gruta liga a Mata Fechada à Lagoa Azul.", { dir: 0, visao: 3 }),
+      2: treinador("nina", "Nina", ESCOTEIRA, [{ especie: "mariposa", estagio: 1 }, { especie: "minhoca", estagio: 1 }],
+           ["Shhh! As mariposas dormem aqui… a não ser que alguém batalhe!"], "Acordou todas elas… valeu a pena.", "As Taturoxas viram casulo no teto da gruta.", { dir: 0, visao: 2 }),
+    },
+    saidas: {},
+    portas: { "4,26": { mapa: "mata", x: 6, y: 3, dir: 0 }, "35,5": { mapa: "lagoa", x: 40, y: 3, dir: 0 } },
+  },
+
+  // ---------------- Caverna de Magma (dentro do vulcão) ----------------
+  magma: {
+    nome: "Caverna de Magma", chao: "chao-vulcao", chaoCor: "#3d2a24", paredeCor: "#120a08",
+    arvore: ["rocha-vulc-1", "rocha-vulc-2", "rocha-vulc-3", "rocha-vulc-4", "rocha-vulc-5", "rocha-vulc-6", "rocha-lisa-1", "rocha-lisa-2", "rocha-lisa-3"],
+    pedra: ["pedra-vulc-1", "pedra-vulc-2", "pedra-vulc-3", "cristal", "cristal-p"], enfeites: ["pedrinhas-1", "pedrinhas-2"], tom: "rgba(130, 35, 10, 0.18)",
+    linhas: [
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTThhhhhhTTTTTTTTTTTTTT",
+      "TTTTTTTTTTThhhhh3hhhllTTTTTTTTTTTT",
+      "TTTTTTTTTTThhhhhhhhhhhTTTTTTTTTTTT",
+      "TTTTTTTTTTThhhhhhhohhhTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTThhhhhTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTTThhhhhhhhhhTTTTTTT",
+      "TTTTTTTTThTTTTTTTTTTTThhhhhhhTTTTT",
+      "TTTTThhhhhhhTTTTTTTTThhhhhlllhhTTT",
+      "TTTThh1hhlhhhTTTTTTThhhhhlllllhTTT",
+      "TTTThhhhlllhhhTTTTTThhhhhhlllhoTTT",
+      "TTTThhhhlllhhhTTTTTThhhhhhhhhhhTTT",
+      "TTTThhhhhhhohTTTTTTTTohhhhoh2hTTTT",
+      "TTTThhhhhhhohTTTTTTTThhhhhhhhTTTTT",
+      "TTTTThhhhhhhTTTTTTTTTTTTThhTTTTTTT",
+      "TTTTTTThhhTTTTTTTTTTTTTTThhTTTTTTT",
+      "TTTTTTTThhhhhhhhhhhhhhhhhhhTTTTTTT",
+      "TTTTTTTTTTTTTTThhhhTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTThhhhhhhhhTTTTTTTTTTTTT",
+      "TTTTTTTTTTThhhhhhhhhhhTTTTTTTTTTTT",
+      "TTTTTTTTTTTlllhhohh.hhTTTTTTTTTTTT",
+      "TTTTTTTTTTThhhhh.h.ZhhhTTTTTTTTTTT",
+      "TTTTTTTTTTTThhh...hhhTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTThTETTTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    ],
+    areas: { h: { estilo: "magma", nome: "Caverna de Magma", tabela: [["fogueirinha", 35], ["camelo", 30], ["rolabosta", 20], ["tatu", 15]] } },
+    pessoas: {
+      Z: { id: "ze", nome: "Seu Zé", folha: "supervisor", camisa: "#e0a800", cabelo: "#3a2a1a", dir: 1,
+           falas: ["Opa! Sou o Seu Zé, supervisor da mina.", "A gente parou a obra porque o vulcão acordou… e os Bichins de fogo tomaram conta.",
+             "Lá no fundo tem um tal de Leo que treina perto da lava. Vai com calma!"] },
+      1: treinador("rafa", "Rafa", MOCHILEIRO, [{ especie: "camelo", estagio: 1 }, { especie: "fogueirinha", estagio: 1 }],
+           ["Calor de 50 graus e você ainda quer batalhar? Eu também!"], "Ufa… vou tomar uma água.", "Os Brasamelos adoram as poças de lava.", { dir: 2, visao: 3 }),
+      2: treinador("bruna", "Bruna", ESCOTEIRA, [{ especie: "fogueirinha", estagio: 1 }, { especie: "rolabosta", estagio: 1 }, { especie: "tatu", estagio: 1 }],
+           ["Ganhei a insígnia de exploradora de cavernas. Agora quero a de batalha!"], "Essa insígnia vai ter que esperar…", "O Leo fica na sala lá de cima.", { dir: 1, visao: 3 }),
+      3: treinador("leo", "Leo", GAROTO, [{ especie: "camelo", estagio: 2, bonus: 1.1 }, { especie: "fogueirinha", estagio: 2 }, { especie: "rolabosta", estagio: 1, bonus: 1.1 }],
+           ["Eu sou o Leo, o rei da Caverna de Magma!", "Aqui embaixo, quem manda é o fogo!"], "O fogo… apagou. Você é muito forte!", "Volte quando quiser. A lava não vai a lugar nenhum.", { dir: 0, visao: 2 }),
+    },
+    saidas: {},
+    portas: { "16,24": { mapa: "encosta", x: 33, y: 3, dir: 0 } },
+  },
+  // ---------------- Usina Velha (prédio abandonado perto do Lixão; só Bichins radioativos) ----------------
+  usina: {
+    nome: "Usina Velha", chao: "chao-usina", chaoCor: "#4b525a", chaoEstilo: "metal", paredeCor: "#16191d", paredeEstilo: "metal",
+    saidaEstilo: "porta", pedra: "barris", tom: "rgba(60, 255, 80, 0.06)",
+    linhas: [
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TrrrrrrrrTTTTTTTTTTTrorrrrrrrT",
+      "TrorrrrrrTTTTTTTTTTTrrrrrrrorT",
+      "Trrrrrrrrrrrrrrrrrrrrrrr1rrrrT",
+      "Trr%%rrorTTTTTTTTTTTrrrrr%%rrT",
+      "TrrrrrrrrTTTTTTTTTTTrrrrrrrrrT",
+      "TTTTrrrTTTTTTTTTTTTTTTTTrrrTTT",
+      "TTTTrrrTTTTTTTTTTTTTTTTTrrrTTT",
+      "Trrrrrrrrrrrrrrrrrrrrr%%rrrrrT",
+      "Trrrrr2rr%%rrrrrrrrrrrrrrrrroT",
+      "Torrrrrrrrrrrrrrr%%rrrrrrrrrrT",
+      "TrrrrrrrrrrrrrrrrrrrrrrrrrrrrT",
+      "TTTTTTTTTTrrorrrr%%rTTTTTTTTTT",
+      "TTTTTTTTTTrrrrrrrrrrTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTETTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+      "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    ],
+    // TODO: quando houver mais Bichins radioativos, entram aqui também
+    areas: { r: { estilo: "usina", nome: "Usina Velha", tabela: [["papagaio", 100]] } },
+    pessoas: {
+      1: treinador("bia", "Bia", ESCOTEIRA, [{ especie: "papagaio" }, { especie: "gosma", estagio: 1 }],
+           ["Entrei escondida para ver os papagaios brilhantes. Você também?"], "Vou sair antes que o vigia me veja…", "Os Lourinhos gostam das poças verdes.", { dir: 1, visao: 3 }),
+      2: treinador("otavio", "Otávio", MOCHILEIRO, [{ especie: "papagaio", estagio: 1 }, { especie: "gosma", estagio: 1 }, { especie: "rolabosta", estagio: 1 }],
+           ["Fotografo lugares abandonados. E batalho com quem aparece!"], "Essa foto ficou tremida…", "Não encoste nos barris, tá vazando.", { dir: 2, visao: 3 }),
+    },
+    saidas: {},
+    portas: { "15,14": { mapa: "rio", x: 36, y: 10, dir: 0 } },
   },
 };
 

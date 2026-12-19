@@ -5,7 +5,7 @@
   const CS = window.CS;
   const $ = (id) => document.getElementById(id);
   const W = 960, H = 540, T = CS.TILE, PASSO_S = 0.17;
-  const CHAO_ANDAVEL = new Set([".", "=", "*", "S", "b"]);   // além do mato alto de cada mapa
+  const CHAO_ANDAVEL = new Set([".", "=", "*", "S", "b", "Q", "E", "R"]);   // R porta de prédio   // Q entrada de caverna, E saída (ver "portas")   // além do mato alto de cada mapa
   const tela = $("tela"), ctx = tela.getContext("2d");
   let escala = 1;
   function ajustarTela() {
@@ -18,8 +18,9 @@
   // ---------- mapa atual (os mapas ficam em mapas.js) ----------
   let mapaId = null, mapaDef = null, MAPA = [], LIN = 0, COL = 0;
   let inicio = { x: 1, y: 1 };
-  let npcs = [], arvores = [], casas = [], pedras = [], placas = [];
+  let npcs = [], arvores = [], casas = [], pedras = [], placas = [], entradas = [];
   const tile = (x, y) => (y < 0 || y >= LIN || x < 0 || x >= COL ? "T" : MAPA[y][x]);
+  CS.tileEm = tile;   // a arte usa para saber se a parede de rocha encosta no chão
   const vencido = (id) => CS.estado.vencidos.includes(id);
   const liberado = (id) => (CS.estado.liberados || []).includes(id);
   const ehPessoa = (ch) => !!(mapaDef.pessoas && mapaDef.pessoas[ch]);
@@ -28,7 +29,15 @@
     CS.AREAS = CS.areasDoMapa(id);
     CS.CHAO_BASE = mapaDef.chao || "grama";
     CS.ARVORE_BASE = mapaDef.arvore || "arvore";
-    npcs = []; arvores = []; casas = []; pedras = []; placas = [];
+    CS.ENTRADA = mapaDef.entrada || "entrada-caverna";
+    CS.PEDRA_BASE = mapaDef.pedra || "pedra";            // nome ou lista (escolhe pela posição)
+    CS.CHAO_ENFEITES = mapaDef.enfeites || null;          // pedrinhas soltas no chão liso
+    CS.PAREDE_COR = mapaDef.paredeCor || null;            // fundo escuro atrás das paredes de rocha
+    CS.PAREDE_ESTILO = mapaDef.paredeEstilo || null;      // "metal": paredes de prédio (usina)
+    CS.CHAO_ESTILO = mapaDef.chaoEstilo || null;          // "metal": piso de chapas
+    CS.SAIDA_ESTILO = mapaDef.saidaEstilo || null;        // "porta": saída E é uma porta, não fenda
+    CS.CHAO_COR = mapaDef.chaoCor || null;   // cor do chão enquanto a textura do mapa não existe
+    npcs = []; arvores = []; casas = []; pedras = []; placas = []; entradas = [];
     MAPA.forEach((linha, y) => [...linha].forEach((ch, x) => {
       if (ch === "S") inicio = { x, y };
       if (ehPessoa(ch)) {
@@ -40,7 +49,16 @@
       }
       if (ch === "T") arvores.push({ x, y });
       if (ch === "o") pedras.push({ x, y });
+      // %: poça tóxica (bloqueia). "%%" vira uma poça grande desenhada no meio das duas
+      if (ch === "%" && MAPA[y][x - 1] !== "%") pedras.push({ x: x + (MAPA[y][x + 1] === "%" ? 0.5 : 0), y, nome: "poca-toxica" });
+      if (ch === "Q" || ch === "E") {
+        // saída E: fenda na parede; "lado" aponta para a rocha (lado de fora), com chão do lado oposto
+        const lado = [[0, 1], [1, 0], [-1, 0], [0, -1]].find(([dx, dy]) => tile(x + dx, y + dy) === "T" && tile(x - dx, y - dy) !== "T") || [0, 1];
+        entradas.push({ x, y, saida: ch === "E", lado });
+      }
       if (ch === "P") placas.push({ x, y, texto: (mapaDef.placas || {})[x + "," + y] || "…" });
+      // totem: estátua grande que também se lê como placa ("u" são as asas: só bloqueiam a passagem)
+      if (ch === "U") placas.push({ x, y, totem: true, texto: (mapaDef.placas || {})[x + "," + y] || "…" });
       if (ch === "H" && tile(x - 1, y) !== "H" && tile(x, y - 1) !== "H") casas.push({ x, y });
     }));
   }
@@ -169,13 +187,21 @@
   // ---------- troca de mapa (a tela escurece e clareia) ----------
   let fade = null;   // { p: 0→1, dur, escurecendo, fim }
   function trocarMapa(s, lado) {
+    const d = s.d || 0;
+    irPara(s.mapa, () => {
+      if (lado === "leste") { jog.x = 0; jog.y += d; } else if (lado === "oeste") { jog.x = COL - 1; jog.y += d; }
+      else if (lado === "sul") { jog.y = 0; jog.x += d; } else { jog.y = LIN - 1; jog.x += d; }
+    });
+  }
+  // entrada de caverna (ou qualquer passagem no meio do mapa): leva a um ponto exato de outro mapa
+  function entrarPorta(pt) {
+    irPara(pt.mapa, () => { jog.x = pt.x; jog.y = pt.y; if (pt.dir != null) jog.dir = pt.dir; });
+  }
+  function irPara(mapa, posicionar) {
     modo = "ocupado"; Object.keys(teclas).forEach((k) => (teclas[k] = false));
     $("dica").classList.add("escondido");
     fade = { p: 0, dur: 0.3, escurecendo: true, fim: () => {
-      const d = s.d || 0;
-      carregarMapa(s.mapa);
-      if (lado === "leste") { jog.x = 0; jog.y += d; } else if (lado === "oeste") { jog.x = COL - 1; jog.y += d; }
-      else if (lado === "sul") { jog.y = 0; jog.x += d; } else { jog.y = LIN - 1; jog.x += d; }
+      carregarMapa(mapa); posicionar();
       jog.mov = null; jog.semEncontro = 0;
       CS.estado.mapa = mapaId; CS.estado.pos = { x: jog.x, y: jog.y }; CS.salvar();
       fade = { p: 0, dur: 0.3, escurecendo: false, fim: () => { modo = "mapa"; atualizarDica(); } };
@@ -184,6 +210,8 @@
   }
 
   function chegou() {
+    const porta = (mapaDef.portas || {})[jog.x + "," + jog.y];
+    if (porta) return entrarPorta(porta);
     CS.estado.pos = { x: jog.x, y: jog.y }; CS.estado.mapa = mapaId; CS.estado.dicaMapa = true; CS.salvar();
     atualizarDica();
     if (CS.estado.baralho.length) {
@@ -193,7 +221,8 @@
     }
     const ch = tile(jog.x, jog.y);
     jog.semEncontro++;
-    if (CS.AREAS[ch] && jog.semEncontro >= 3 && Math.random() < CS.CHANCE_ENCONTRO) encontro(ch);
+    const area = CS.AREAS[ch];
+    if (area && jog.semEncontro >= (area.passosMin || 3) && Math.random() < (area.chance || CS.CHANCE_ENCONTRO)) encontro(ch);
   }
 
   function sortear(tabela) {
@@ -221,6 +250,7 @@
   // depois da foto: carta nova, ou pontos somados na carta que já existe (e talvez evolução)
   let evolucaoPendente = null;
   function mostrarResultadoFoto(r) {
+    if (r.missaoCompleta) setTimeout(() => CS.aviso("📋 Missão completa! Volte e fale com a Dona Ipê."), 1200);
     const nome = CS.completa(r.carta).nome, pts = `+${r.ganhou} ponto${r.ganhou > 1 ? "s" : ""} de foto`;
     if (r.nova) {
       const noBaralho = CS.estado.baralho.includes(r.carta.id);
@@ -246,7 +276,7 @@
   function vizinho() { return npcs.find((n) => !n.mov && perto(n)); }
   function atualizarDica() {
     const n = vizinho(), pl = !n && placas.find(perto);
-    $("dica").textContent = n ? `Espaço / A: falar com ${n.nome}` : pl ? "Espaço / A: ler a placa" : "";
+    $("dica").textContent = n ? `Espaço / A: falar com ${n.nome}` : pl ? (pl.totem ? "Espaço / A: examinar o totem" : "Espaço / A: ler a placa") : "";
     $("dica").classList.toggle("escondido", !n && !pl);
   }
 
@@ -359,7 +389,7 @@
 
   function interagir() {
     const n = vizinho();
-    if (!n) { const pl = placas.find(perto); if (pl) dialogo("Placa", [pl.texto]); return; }
+    if (!n) { const pl = placas.find(perto); if (pl) dialogo(pl.totem ? "Totem" : "Placa", [pl.texto]); return; }
     // o treinador vira para o jogador
     n.dir = n.y < jog.y ? 0 : n.y > jog.y ? 3 : n.x < jog.x ? 2 : 1;
     jog.dir = n.y > jog.y ? 0 : n.y < jog.y ? 3 : n.x > jog.x ? 2 : 1;
@@ -388,13 +418,36 @@
     if (dlg.i < dlg.falas.length) return mostrarFala();
     const fim = dlg.aoFim; dlg = null;
     $("dialogo").classList.add("escondido");
-    modo = "mapa";
+    modo = "mapa"; atualizarHud();   // a conversa pode ter mudado a missão (câmera nova)
     fim && fim();
   }
   $("dialogo").addEventListener("click", avancarDialogo);
 
   // ---------- HUD, álbum, início ----------
+  // painel da missão da câmera: aparece depois da primeira batalha com a Dona Ipê
+  function atualizarMissao() {
+    const e = CS.estado, cam = CS.cameraAtual(), el = $("missao");
+    if (!vencido("ipe")) return el.classList.add("escondido");
+    let html;
+    const completa = !!cam.meta && e.perfeitas >= cam.meta;
+    if (e.missaoRecolhida) {   // recolhida: só uma abinha com o progresso
+      const resumo = !cam.meta ? cam.icone : completa ? "✅" : `${e.perfeitas}/${cam.meta}`;
+      html = `<button class="missao-btn" title="Mostrar missão">◀</button>📋 ${resumo}`;
+    } else if (!cam.meta) html = `<b>📋 Câmera</b>${cam.icone} ${cam.nome}<br><small>A melhor câmera do vale!</small>`;
+    else if (e.perfeitas >= cam.meta) html = `<b>✅ Missão completa!</b>${cam.meta} fotos perfeitas<div class="barra"><i style="width:100%"></i></div><small>Volte e fale com a Dona Ipê.</small>`;
+    else html = `<b>📋 Missão da Dona Ipê</b>Tire ${cam.meta} fotos perfeitas<div class="barra"><i style="width:${(100 * e.perfeitas / cam.meta).toFixed(1)}%"></i></div><small>${e.perfeitas}/${cam.meta} · ${cam.icone} ${cam.nome}</small>`;
+    if (!e.missaoRecolhida) html = `<button class="missao-btn" title="Recolher">▶</button>` + html;
+    if (el.innerHTML !== html) el.innerHTML = html;
+    el.classList.toggle("completa", completa);
+    el.classList.toggle("recolhida", !!e.missaoRecolhida);
+    el.classList.remove("escondido");
+  }
+  $("missao").addEventListener("click", (ev) => {
+    if (!ev.target.closest(".missao-btn")) return;
+    CS.estado.missaoRecolhida = !CS.estado.missaoRecolhida; CS.salvar(); atualizarMissao();
+  });
   function atualizarHud() {
+    atualizarMissao();
     const e = CS.estado, especies = new Set(e.cartas.map((c) => c.especie)).size;
     $("hudInfo").textContent = `${e.nome ? "📷 " + e.nome + " · " : ""}🃏 ${e.cartas.length} carta${e.cartas.length === 1 ? "" : "s"} · 📖 ${especies}/${CS.ORDEM.length} · 🏆 ${CS.treinadoresVencidos(e)}/${CS.TOTAL_TREINADORES}`;
   }
@@ -425,13 +478,22 @@
 
   // chão embaixo do que não é chão (treinador, início, casa, árvore): trilha se estiver no meio de uma
   function chaoDe(ch, x, y) {
-    if (!"HDTSoP".includes(ch) && !ehPessoa(ch)) return ch;
+    if (!"HDTSoPUuQER%".includes(ch) && !ehPessoa(ch)) return ch;
     const trilha = (a, b) => "=Db".includes(tile(a, b));
-    if (!"HDTo".includes(ch) && ((trilha(x - 1, y) && trilha(x + 1, y)) || (trilha(x, y - 1) && trilha(x, y + 1)))) return "=";
+    if (!"HDToUuQER%".includes(ch) && ((trilha(x - 1, y) && trilha(x + 1, y)) || (trilha(x, y - 1) && trilha(x, y + 1)))) return "=";
     return ".";
   }
 
   // ---------- desenho ----------
+  // na ponte (1 tile de altura) o pé fica no meio das tábuas, não na beirada de baixo;
+  // gx, gy em tiles (com fração durante o passo), para subir e descer suave
+  function subirNaPonte(gx, gy) {
+    const x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0;
+    const b = (x, y) => (tile(x, y) === "b" ? 1 : 0);
+    const v = (b(x0, y0) * (1 - fx) + b(x0 + 1, y0) * fx) * (1 - fy) + (b(x0, y0 + 1) * (1 - fx) + b(x0 + 1, y0 + 1) * fx) * fy;
+    return v * 9;
+  }
+
   function desenhar() {
     ctx.setTransform(escala, 0, 0, escala, 0, 0);
     // posição do jogador em pixels (interpolada)
@@ -454,19 +516,22 @@
       const ch = tile(x, y);
       CS.desenharTile(ctx, chaoDe(ch, x, y), x * T, y * T, x, y, t);
     }
-    CS.desenharBordas(ctx, (x, y) => { const c = chaoDe(tile(x, y), x, y); return c === "*" ? "." : c === "b" ? "~" : c; }, x0 - 1, x1 + 1, y0 - 1, y1 + 1, t);
+    CS.desenharBordas(ctx, (x, y) => { const c = chaoDe(tile(x, y), x, y); return c === "*" || (CS.AREAS[c] && CS.AREAS[c].semMato) ? "." : c === "b" ? "~" : c; }, x0 - 1, x1 + 1, y0 - 1, y1 + 1, t);
     // objetos ordenados pela linha (quem está mais embaixo passa na frente)
     const objs = [];
     arvores.forEach((a) => a.y >= y0 - 1 && a.y <= y1 + 1 && objs.push({ y: a.y + 0.9, f: () => CS.desenharArvore(ctx, a.x * T, a.y * T, a.x, a.y) }));
-    pedras.forEach((p) => p.y >= y0 - 1 && p.y <= y1 + 1 && objs.push({ y: p.y + 0.5, f: () => CS.desenharPedra(ctx, p.x * T, p.y * T) }));
+    (mapaDef.objetos || []).forEach((o) => o.y >= y0 - 1 && o.y <= y1 + 6 && objs.push({ y: o.y + 0.95, f: () => CS.desenharObjeto(ctx, o.nome, o.x * T, o.y * T) }));
+    entradas.forEach((e) => e.y >= y0 - 1 && e.y <= y1 + 1 && objs.push({ y: e.y + (e.saida ? -0.5 : 0.92), f: () => CS.desenharEntrada(ctx, e.x * T, e.y * T, e.saida, t, e.lado) }));
+    pedras.forEach((p) => p.y >= y0 - 1 && p.y <= y1 + 1 && objs.push({ y: p.y + 0.5, f: () => CS.desenharPedra(ctx, p.x * T, p.y * T, p.x, p.y, p.nome) }));
     casas.forEach((c) => objs.push({ y: c.y + 2.9, f: () => CS.desenharCasa(ctx, c.x * T, c.y * T) }));
-    placas.forEach((p) => p.y >= y0 - 1 && p.y <= y1 + 1 && objs.push({ y: p.y + 0.5, f: () => CS.desenharPlaca(ctx, p.x * T, p.y * T) }));
+    placas.forEach((p) => p.y >= y0 - 1 && p.y <= y1 + 1 && objs.push({ y: p.y + 0.5, f: () => (p.totem ? CS.desenharTotem : CS.desenharPlaca)(ctx, p.x * T, p.y * T) }));
     npcs.forEach((n) => {
       const nx = n.mov ? n.x + (n.mov.x - n.x) * n.mov.p : n.x, ny = n.mov ? n.y + (n.mov.y - n.y) * n.mov.p : n.y;
       objs.push({ y: ny + 0.95, f: () => {
         const andando = n.mov ? n.anim : null;
-        if (!(n.folha && CS.desenharPersonagem(n.folha, ctx, nx * T + T / 2, ny * T + T, n.dir, andando)))
-          CS.desenharPessoa(ctx, nx * T + T / 2, ny * T + T, n.dir, andando || 0, { camisa: n.camisa, cabelo: n.cabelo });
+        const pe = ny * T + T - subirNaPonte(nx, ny);
+        if (!(n.folha && CS.desenharPersonagem(n.folha, ctx, nx * T + T / 2, pe, n.dir, andando)))
+          CS.desenharPessoa(ctx, nx * T + T / 2, pe, n.dir, andando || 0, { camisa: n.camisa, cabelo: n.cabelo });
         const perto = Math.abs(n.x - jog.x) + Math.abs(n.y - jog.y) <= 3;
         if (!n.cartas && !n.cartasContra) return;   // quem só conversa não tem "!" nem troféu
         const vencido = CS.estado.vencidos.includes(n.id);
@@ -483,9 +548,11 @@
       } });
     });
     objs.push({ y: py / T - 0.02, f: () => {
-      const noMato = CS.AREAS[tile(Math.round(px / T - 0.5), Math.round(py / T - 1))];
-      if (!CS.desenharPersonagem("jogador", ctx, px, py, jog.dir, jog.mov ? jog.anim : null))
-        CS.desenharPessoa(ctx, px, py, jog.dir, jog.mov ? jog.anim : 0, { camisa: "#e53935", cabelo: "#3a2414", bone: "#c62828" });
+      const areaJog = CS.AREAS[tile(Math.round(px / T - 0.5), Math.round(py / T - 1))];
+      const noMato = areaJog && !areaJog.semMato;   // só o mato alto cobre as pernas (caverna não)
+      const pe = py - subirNaPonte(px / T - 0.5, py / T - 1);
+      if (!CS.desenharPersonagem("jogador", ctx, px, pe, jog.dir, jog.mov ? jog.anim : null))
+        CS.desenharPessoa(ctx, px, pe, jog.dir, jog.mov ? jog.anim : 0, { camisa: "#e53935", cabelo: "#3a2414", bone: "#c62828" });
       // mato alto cobre as pernas: um pedaço do próprio mato por cima, com a borda em tufinhos
       // que balançam um pouco enquanto anda
       const areaPe = noMato && tile(Math.round(px / T - 0.5), Math.round(py / T - 1));
