@@ -5,8 +5,7 @@
   const CS = window.CS;
   const $ = (id) => document.getElementById(id);
   const W = 960, H = 540, T = CS.TILE, PASSO_S = 0.17;
-  const MAPA = CS.MAPA, LIN = MAPA.length, COL = MAPA[0].length;
-  const ANDAVEL = new Set([".", "=", "*", "S", "m", "p", "v"]);
+  const CHAO_ANDAVEL = new Set([".", "=", "*", "S", "b"]);   // além do mato alto de cada mapa
   const tela = $("tela"), ctx = tela.getContext("2d");
   let escala = 1;
   function ajustarTela() {
@@ -16,18 +15,40 @@
   }
   window.addEventListener("resize", ajustarTela); ajustarTela();
 
-  // ---------- mapa ----------
+  // ---------- mapa atual (os mapas ficam em mapas.js) ----------
+  let mapaId = null, mapaDef = null, MAPA = [], LIN = 0, COL = 0;
+  let inicio = { x: 1, y: 1 };
+  let npcs = [], arvores = [], casas = [], pedras = [], placas = [];
   const tile = (x, y) => (y < 0 || y >= LIN || x < 0 || x >= COL ? "T" : MAPA[y][x]);
-  let inicio = { x: 5, y: 5 };
-  const npcs = [], arvores = [], casas = [];
-  MAPA.forEach((linha, y) => [...linha].forEach((ch, x) => {
-    if (ch === "S") inicio = { x, y };
-    if (CS.TREINADORES[ch]) npcs.push({ id: ch, x, y, dir: 0, ...CS.TREINADORES[ch] });
-    if (ch === "T") arvores.push({ x, y });
-    if (ch === "H" && tile(x - 1, y) !== "H" && tile(x, y - 1) !== "H") casas.push({ x, y });
-  }));
+  const vencido = (id) => CS.estado.vencidos.includes(id);
+  const liberado = (id) => (CS.estado.liberados || []).includes(id);
+  const ehPessoa = (ch) => !!(mapaDef.pessoas && mapaDef.pessoas[ch]);
+  function carregarMapa(id) {
+    mapaId = id; mapaDef = CS.MAPAS[id]; MAPA = mapaDef.linhas; LIN = MAPA.length; COL = MAPA[0].length;
+    CS.AREAS = CS.areasDoMapa(id);
+    CS.CHAO_BASE = mapaDef.chao || "grama";
+    CS.ARVORE_BASE = mapaDef.arvore || "arvore";
+    npcs = []; arvores = []; casas = []; pedras = []; placas = [];
+    MAPA.forEach((linha, y) => [...linha].forEach((ch, x) => {
+      if (ch === "S") inicio = { x, y };
+      if (ehPessoa(ch)) {
+        const n = { ...mapaDef.pessoas[ch], x, y, casa: { x, y } };
+        n.dir = n.dir || 0;
+        // quem já saiu da frente (foi vencido ou liberou a passagem) fica no cantinho
+        if (n.saiDoCaminho && (vencido(n.id) || liberado(n.id))) { n.x += n.saiDoCaminho[0]; n.y += n.saiDoCaminho[1]; }
+        npcs.push(n);
+      }
+      if (ch === "T") arvores.push({ x, y });
+      if (ch === "o") pedras.push({ x, y });
+      if (ch === "P") placas.push({ x, y, texto: (mapaDef.placas || {})[x + "," + y] || "…" });
+      if (ch === "H" && tile(x - 1, y) !== "H" && tile(x, y - 1) !== "H") casas.push({ x, y });
+    }));
+  }
+  carregarMapa(CS.MAPA_INICIAL);
   const npcEm = (x, y) => npcs.find((n) => n.x === x && n.y === y);
-  const andavel = (x, y) => ANDAVEL.has(tile(x, y)) && !npcEm(x, y);
+  // o quadrado de uma pessoa é chão (grama ou trilha) quando ela não está nele
+  const andavelCh = (ch) => CHAO_ANDAVEL.has(ch) || !!CS.AREAS[ch] || ehPessoa(ch);
+  const andavel = (x, y) => andavelCh(tile(x, y)) && !npcEm(x, y);
 
   // ---------- estado ----------
   let modo = "inicio";        // inicio | mapa | ocupado
@@ -41,6 +62,7 @@
   window.addEventListener("keydown", (ev) => {
     const k = ev.key.toLowerCase();
     if ($("telaAlbum").dataset.aberto && (k === "escape" || k === "m")) { CS.fecharAlbum(); return; }
+    if (!$("telaBichins").classList.contains("escondido") && k === "escape") { fecharBichins(); return; }
     if (!$("dialogo").classList.contains("escondido") && [" ", "enter", "e"].includes(k)) { ev.preventDefault(); avancarDialogo(); return; }
     if (modo !== "mapa") return;
     if (TECLA_DIR[k]) { teclas[TECLA_DIR[k]] = true; ev.preventDefault(); }
@@ -81,14 +103,49 @@
   function fecharOpcoes() { $("menuOpcoes").classList.add("escondido"); }
   $("btnOpcoes").onclick = (ev) => { ev.stopPropagation(); atualizarOpcoes(); $("menuOpcoes").classList.toggle("escondido"); };
   $("optTelaCheia").onclick = () => { alternarTelaCheia(); fecharOpcoes(); };
+  $("optConfig").onclick = () => {
+    if (modo !== "mapa") return;
+    modo = "ocupado"; fecharOpcoes();
+    CS.abrirConfig(() => { modo = "mapa"; });
+  };
+  CS.alternarTelaCheia = alternarTelaCheia;
+  CS.emTelaCheia = emTelaCheia;
+
+  // ---------- tabela de Bichins (referência de tipos) ----------
+  const chip = (tp) => { const t = CS.TIPOS[tp]; return `<span class="chip-tipo" style="--clara:${t.clara};--escura:${t.escura}">${t.icone} ${t.nome}</span>`; };
+  function abrirBichins() {
+    if (modo !== "mapa") return;
+    modo = "ocupado"; fecharOpcoes();
+    const tipos = Object.keys(CS.TIPOS);
+    // quantos Bichins têm cada tipo
+    $("bichinsResumo").innerHTML = tipos.map((tp) => {
+      const n = CS.ORDEM.filter((id) => CS.ESPECIES[id].tipos.includes(tp)).length, t = CS.TIPOS[tp];
+      return `<span class="chip-tipo ${n ? "" : "zero"}" style="--clara:${t.clara};--escura:${t.escura}">${t.icone} ${t.nome}: ${n}</span>`;
+    }).join("");
+    $("bichinsTabela").innerHTML = CS.ORDEM.map((id, i) => {
+      const e = CS.ESPECIES[id], alvo = { especie: id };
+      const forte = tipos.filter((tp) => e.tipos.some((g) => CS.VANTAGEM[g].includes(tp)));
+      const fraco = tipos.filter((tp) => CS.multiplicadorTipo(tp, alvo) > 1);
+      return `<tr><td><img src="${CS.arteCarta(id, 0)}" style="${CS.estiloArte(id, 0)}" alt=""></td>
+        <td><b>#${String(i + 1).padStart(2, "0")} ${e.nome}</b><small>${e.formas.map((f) => f.nome).join(" → ")}</small></td>
+        <td>${e.tipos.map(chip).join("")}</td><td>${forte.map(chip).join("")}</td><td>${fraco.map(chip).join("")}</td></tr>`;
+    }).join("");
+    $("telaBichins").classList.remove("escondido");
+  }
+  function fecharBichins() { $("telaBichins").classList.add("escondido"); modo = "mapa"; }
+  $("optBichins").onclick = abrirBichins;
+  $("bichinsFechar").onclick = fecharBichins;
   document.addEventListener("click", (ev) => { if (!ev.target.closest("#menuOpcoes")) fecharOpcoes(); });
   window.addEventListener("keydown", (ev) => {
+    if (ev.target.closest && ev.target.closest("input")) return;
     if (ev.key.toLowerCase() === "f" && !ev.repeat && !ev.ctrlKey && !ev.metaKey && !ev.altKey) alternarTelaCheia();
   });
 
   // ---------- movimento ----------
   function passo(dt) {
     t += dt;
+    npcs.forEach((n) => andarNpc(n, dt));
+    if (fade) { fade.p += dt / fade.dur; if (fade.p >= 1) { const f = fade; fade = null; f.fim && f.fim(); } }
     if (modo !== "mapa") return;
     if (jog.mov) {
       jog.mov.p += dt / PASSO_S; jog.anim += dt / (PASSO_S * 2);
@@ -99,12 +156,41 @@
     if (!d) { jog.anim = 0; return; }
     const [dx, dy, dir] = DIRS[d];
     jog.dir = dir;
-    if (andavel(jog.x + dx, jog.y + dy)) jog.mov = { x: jog.x + dx, y: jog.y + dy, p: 0 };
+    const nx = jog.x + dx, ny = jog.y + dy;
+    if (nx < 0 || ny < 0 || nx >= COL || ny >= LIN) {   // saiu pela borda: vai para o mapa vizinho
+      const lado = nx < 0 ? "oeste" : nx >= COL ? "leste" : ny < 0 ? "norte" : "sul";
+      const s = mapaDef.saidas && mapaDef.saidas[lado];
+      if (s) trocarMapa(s, lado);
+      return;
+    }
+    if (andavel(nx, ny)) jog.mov = { x: nx, y: ny, p: 0 };
+  }
+
+  // ---------- troca de mapa (a tela escurece e clareia) ----------
+  let fade = null;   // { p: 0→1, dur, escurecendo, fim }
+  function trocarMapa(s, lado) {
+    modo = "ocupado"; Object.keys(teclas).forEach((k) => (teclas[k] = false));
+    $("dica").classList.add("escondido");
+    fade = { p: 0, dur: 0.3, escurecendo: true, fim: () => {
+      const d = s.d || 0;
+      carregarMapa(s.mapa);
+      if (lado === "leste") { jog.x = 0; jog.y += d; } else if (lado === "oeste") { jog.x = COL - 1; jog.y += d; }
+      else if (lado === "sul") { jog.y = 0; jog.x += d; } else { jog.y = LIN - 1; jog.x += d; }
+      jog.mov = null; jog.semEncontro = 0;
+      CS.estado.mapa = mapaId; CS.estado.pos = { x: jog.x, y: jog.y }; CS.salvar();
+      fade = { p: 0, dur: 0.3, escurecendo: false, fim: () => { modo = "mapa"; atualizarDica(); } };
+      CS.aviso("📍 " + mapaDef.nome);
+    } };
   }
 
   function chegou() {
-    CS.estado.pos = { x: jog.x, y: jog.y }; CS.salvar();
+    CS.estado.pos = { x: jog.x, y: jog.y }; CS.estado.mapa = mapaId; CS.estado.dicaMapa = true; CS.salvar();
     atualizarDica();
+    if (CS.estado.baralho.length) {
+      // a Dona Ipê vem no primeiro passo; os outros treinadores vêm quando veem o jogador
+      const vem = npcs.find((n) => !n.jaVeio && !vencido(n.id) && (n.vemNoInicio || (n.visao && n.cartas && vendo(n))));
+      if (vem) return chamarDesafio(vem);
+    }
     const ch = tile(jog.x, jog.y);
     jog.semEncontro++;
     if (CS.AREAS[ch] && jog.semEncontro >= 3 && Math.random() < CS.CHANCE_ENCONTRO) encontro(ch);
@@ -156,27 +242,134 @@
   };
 
   // ---------- treinadores ----------
-  function vizinho() { return npcs.find((n) => Math.abs(n.x - jog.x) + Math.abs(n.y - jog.y) === 1); }
+  const perto = (o) => Math.abs(o.x - jog.x) + Math.abs(o.y - jog.y) === 1;
+  function vizinho() { return npcs.find((n) => !n.mov && perto(n)); }
   function atualizarDica() {
-    const n = vizinho();
-    $("dica").textContent = n ? `Espaço / A: falar com ${n.nome}` : "";
-    $("dica").classList.toggle("escondido", !n);
+    const n = vizinho(), pl = !n && placas.find(perto);
+    $("dica").textContent = n ? `Espaço / A: falar com ${n.nome}` : pl ? "Espaço / A: ler a placa" : "";
+    $("dica").classList.toggle("escondido", !n && !pl);
+  }
+
+  // ---------- NPC andando (caminho em passos de 1 tile) ----------
+  function andarNpc(n, dt) {
+    if (!n.mov && n.caminho && n.caminho.length) {
+      const [x, y] = n.caminho.shift();
+      n.dir = y > n.y ? 0 : y < n.y ? 3 : x < n.x ? 1 : 2;
+      n.mov = { x, y, p: 0 };
+    }
+    if (!n.mov) return;
+    n.mov.p += dt / (PASSO_S * 1.4); n.anim = (n.anim || 0) + dt / (PASSO_S * 2.8);
+    if (n.mov.p < 1) return;
+    n.x = n.mov.x; n.y = n.mov.y; n.mov = null;
+    if (!n.caminho.length) { n.anim = null; const f = n.aoChegar; n.aoChegar = null; f && f(); }
+  }
+  // menor caminho até um tile vizinho do jogador (busca em largura)
+  function caminhoAte(n) {
+    const chave = (x, y) => x + "," + y, veio = new Map([[chave(n.x, n.y), null]]), fila = [[n.x, n.y]];
+    const livre = (x, y) => andavel(x, y) && !(x === jog.x && y === jog.y);
+    while (fila.length) {
+      const [x, y] = fila.shift();
+      if (Math.abs(x - jog.x) + Math.abs(y - jog.y) === 1) {
+        const cam = []; let k = chave(x, y);
+        while (veio.get(k)) { cam.unshift(k.split(",").map(Number)); k = veio.get(k); }
+        return cam;
+      }
+      for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+        const nx = x + dx, ny = y + dy;
+        if (!veio.has(chave(nx, ny)) && livre(nx, ny)) { veio.set(chave(nx, ny), chave(x, y)); fila.push([nx, ny]); }
+      }
+    }
+    return null;
+  }
+  // o treinador enxerga em linha reta para onde está virado (árvore, pedra ou pessoa tapam a visão)
+  function vendo(n) {
+    const [dx, dy] = [[0, 1], [-1, 0], [1, 0], [0, -1]][n.dir];
+    for (let k = 1; k <= n.visao; k++) {
+      const x = n.x + dx * k, y = n.y + dy * k;
+      if (x === jog.x && y === jog.y) return true;
+      if (!andavelCh(tile(x, y)) || npcEm(x, y)) return false;
+    }
+    return false;
+  }
+  // a pessoa sai da frente (Lia depois de perder, guarda depois de liberar)
+  function sairDoCaminho(n, fim) {
+    modo = "ocupado";
+    // se veio até o jogador, volta pelo mesmo caminho até o seu lugar e só então dá o passo para o lado
+    const volta = n.volta || [], casa = volta.length ? volta[volta.length - 1] : [n.x, n.y];
+    n.caminho = [...volta, [casa[0] + n.saiDoCaminho[0], casa[1] + n.saiDoCaminho[1]]]; n.volta = null;
+    n.aoChegar = () => {
+      n.dir = n.y < jog.y ? 0 : n.y > jog.y ? 3 : n.x < jog.x ? 2 : 1;
+      modo = "mapa"; atualizarDica(); fim && fim();
+    };
+  }
+  // o treinador vê o jogador: "!", vem andando, fala e desafia
+  function chamarDesafio(n) {
+    n.jaVeio = true; modo = "ocupado";
+    Object.keys(teclas).forEach((k) => (teclas[k] = false));
+    $("dica").classList.add("escondido");
+    n.alerta = t;
+    setTimeout(() => {
+      n.alerta = null;
+      n.caminho = caminhoAte(n) || [];
+      n.volta = n.caminho.length ? [...n.caminho].reverse().slice(1).concat([[n.x, n.y]]) : null;
+      n.aoChegar = () => desafiar(n);
+      if (!n.caminho.length) { n.aoChegar = null; desafiar(n); }
+    }, 800);
+  }
+  // inicial que perde para o Bichim do jogador (o 1º do baralho)
+  function rivalDe(minha) {
+    const alvo = CS.completa(minha);
+    const fracos = (lista) => lista.find((id) => id !== alvo.especie && alvo.tipos.some((g) => CS.multiplicadorTipo(g, { especie: id }) > 1));
+    return fracos(["fogueirinha", "garoa", "brotinho"]) || fracos(CS.ORDEM) || "brotinho";
+  }
+  function desafiar(n) {
+    n.dir = n.y < jog.y ? 0 : n.y > jog.y ? 3 : n.x < jog.x ? 2 : 1;
+    jog.dir = n.y > jog.y ? 0 : n.y < jog.y ? 3 : n.x > jog.x ? 2 : 1;
+    const minha = CS.cartasDoBaralho()[0];
+    if (!minha) return dialogo(n.nome, [n.fala ? n.fala[0] : "Ei!", "Mas… você nem tem cartas no baralho! Abra o álbum (M) e escolha suas cartas."]);
+    let cartas = n.cartas, falas = n.fala;
+    if (n.cartasContra) {   // Dona Ipê: usa o inicial que perde para o seu
+      const rival = rivalDe(minha);
+      cartas = [{ especie: rival, bonus: 0.9 }];
+      falas = n.falaDesafio(CS.estado.nome || "fotógrafo", CS.ESPECIES[rival].nome);
+    }
+    dialogo(n.nome, falas, () => {
+      modo = "ocupado";
+      const tr = { nome: n.nome, venceu: n.venceu, perdeu: n.perdeu, cartas };
+      CS.iniciarBatalha(n.id, (venceu, evolucoes) => {
+        if (venceu && !vencido(n.id)) { CS.estado.vencidos.push(n.id); CS.salvar(); }
+        CS.mostrarEvolucoes(evolucoes || [], () => {
+          modo = "mapa"; atualizarHud(); atualizarDica();
+          if (!venceu) return;
+          const fim = () => n.depoisDaVitoria && dialogo(n.nome, n.depoisDaVitoria);
+          if (n.saiDoCaminho) sairDoCaminho(n, fim); else fim();
+        });
+      }, { treinador: tr, maxCartas: n.maxCartas });
+    });
+  }
+  // guarda: só sai da frente quando o jogador tem Bichins diferentes suficientes
+  function falarComGuarda(n) {
+    const b = n.bloqueio;
+    if (liberado(n.id)) return dialogo(n.nome, b.depois);
+    const especies = new Set(CS.estado.cartas.map((c) => c.especie)).size;
+    if (especies < b.minimo) return dialogo(n.nome, b.falaBloqueio(especies));
+    (CS.estado.liberados = CS.estado.liberados || []).push(n.id); CS.salvar();
+    dialogo(n.nome, b.falaLibera, () => sairDoCaminho(n));
   }
 
   function interagir() {
-    const n = vizinho(); if (!n) return;
+    const n = vizinho();
+    if (!n) { const pl = placas.find(perto); if (pl) dialogo("Placa", [pl.texto]); return; }
     // o treinador vira para o jogador
     n.dir = n.y < jog.y ? 0 : n.y > jog.y ? 3 : n.x < jog.x ? 2 : 1;
     jog.dir = n.y > jog.y ? 0 : n.y < jog.y ? 3 : n.x > jog.x ? 2 : 1;
-    if (CS.estado.vencidos.includes(n.id)) return dialogo(n.nome, [n.depois]);
-    if (!CS.estado.baralho.length) return dialogo(n.nome, [n.fala[0], "Mas… você nem tem cartas! Ande pelo mato alto e fotografe uns Bichins primeiro."]);
-    dialogo(n.nome, n.fala, () => {
-      modo = "ocupado";
-      CS.iniciarBatalha(n.id, (venceu, evolucoes) => {
-        if (venceu && !CS.estado.vencidos.includes(n.id)) { CS.estado.vencidos.push(n.id); CS.salvar(); }
-        CS.mostrarEvolucoes(evolucoes || [], () => { modo = "mapa"; atualizarHud(); });
-      });
-    });
+    if (n.bloqueio) return falarComGuarda(n);
+    if (n.cartas || n.cartasContra) {
+      if (!vencido(n.id)) return desafiar(n);
+      return dialogo(n.nome, n.conversa ? n.conversa(CS.estado) : [].concat(n.depois));
+    }
+    if (n.conversa) return dialogo(n.nome, n.conversa(CS.estado));
+    if (n.falas) dialogo(n.nome, n.falas);
   }
 
   // ---------- diálogo ----------
@@ -187,9 +380,10 @@
     mostrarFala();
     $("dialogo").classList.remove("escondido");
   }
-  function mostrarFala() { $("dlgNome").textContent = dlg.nome; $("dlgTexto").textContent = dlg.falas[dlg.i]; }
+  function mostrarFala() { $("dlgNome").textContent = dlg.nome; dlg.digitando = CS.digitar($("dlgTexto"), dlg.falas[dlg.i]); }
   function avancarDialogo() {
     if (!dlg) return;
+    if (dlg.digitando && dlg.digitando.ativo()) return dlg.digitando.completar();
     dlg.i++;
     if (dlg.i < dlg.falas.length) return mostrarFala();
     const fim = dlg.aoFim; dlg = null;
@@ -202,34 +396,40 @@
   // ---------- HUD, álbum, início ----------
   function atualizarHud() {
     const e = CS.estado, especies = new Set(e.cartas.map((c) => c.especie)).size;
-    $("hudInfo").textContent = `🃏 ${e.cartas.length} carta${e.cartas.length === 1 ? "" : "s"} · 📖 ${especies}/${CS.ORDEM.length} · 🏆 ${e.vencidos.length}/${npcs.length}`;
+    $("hudInfo").textContent = `${e.nome ? "📷 " + e.nome + " · " : ""}🃏 ${e.cartas.length} carta${e.cartas.length === 1 ? "" : "s"} · 📖 ${especies}/${CS.ORDEM.length} · 🏆 ${CS.treinadoresVencidos(e)}/${CS.TOTAL_TREINADORES}`;
   }
   function abrirAlbum() { modo = "ocupado"; CS.abrirAlbum(() => { modo = "mapa"; atualizarHud(); }); }
 
   function comecar() {
+    const salvo = CS.MAPAS[CS.estado.mapa] ? CS.estado.mapa : CS.MAPA_INICIAL;
+    carregarMapa(salvo);
     const p = CS.estado.pos;
-    if (p && andavel(p.x, p.y)) { jog.x = p.x; jog.y = p.y; } else { jog.x = inicio.x; jog.y = inicio.y; }
+    if (p && CS.estado.mapa === salvo && andavel(p.x, p.y)) { jog.x = p.x; jog.y = p.y; }
+    else { carregarMapa(CS.MAPA_INICIAL); jog.x = inicio.x; jog.y = inicio.y; }
     jog.mov = null; jog.dir = 0;
-    $("telaInicio").classList.add("escondido");
+    ["telaInicio", "telaHistoria"].forEach((id) => $(id).classList.add("escondido"));
     ["hud", "controles"].forEach((id) => $(id).classList.remove("escondido"));
     modo = "mapa"; atualizarHud(); atualizarDica();
-    if (!CS.estado.cartas.length) dialogo("Dica", ["Bem-vindo! Ande com as setas (ou WASD).", "No mato alto aparecem Bichins: mire, espere o foco e fotografe!", "Cada foto vira uma carta. Com cartas, desafie os treinadores do mapa."]);
+    // 1ª vez no mapa: só uma plaquinha com os controles, que some no primeiro passo
+    if (!CS.estado.dicaMapa) {
+      $("dica").textContent = "Setas / WASD para andar · Espaço para falar · M para o álbum";
+      $("dica").classList.remove("escondido");
+    }
   }
   function irInicio() {
     modo = "inicio";
     ["hud", "controles", "dica"].forEach((id) => $(id).classList.add("escondido"));
-    montarInicio(); $("telaInicio").classList.remove("escondido");
+    CS.montarInicio(); $("telaInicio").classList.remove("escondido");
   }
-  function montarInicio() {
-    const tem = CS.estado.cartas.length > 0 || CS.estado.pos;
-    $("btnContinuar").classList.toggle("escondido", !tem);
-    $("btnNovo").innerHTML = tem ? '<i class="fas fa-rotate-right"></i> Novo jogo' : '<i class="fas fa-play"></i> Jogar';
+  CS.comecarJogo = comecar;
+
+  // chão embaixo do que não é chão (treinador, início, casa, árvore): trilha se estiver no meio de uma
+  function chaoDe(ch, x, y) {
+    if (!"HDTSoP".includes(ch) && !ehPessoa(ch)) return ch;
+    const trilha = (a, b) => "=Db".includes(tile(a, b));
+    if (!"HDTo".includes(ch) && ((trilha(x - 1, y) && trilha(x + 1, y)) || (trilha(x, y - 1) && trilha(x, y + 1)))) return "=";
+    return ".";
   }
-  $("btnContinuar").onclick = comecar;
-  $("btnNovo").onclick = () => {
-    if ((CS.estado.cartas.length || CS.estado.pos) && !confirm("Começar do zero? Suas cartas serão apagadas.")) return;
-    CS.novoJogo(); comecar();
-  };
 
   // ---------- desenho ----------
   function desenhar() {
@@ -237,7 +437,12 @@
     // posição do jogador em pixels (interpolada)
     const px = (jog.mov ? jog.x + (jog.mov.x - jog.x) * jog.mov.p : jog.x) * T + T / 2;
     const py = (jog.mov ? jog.y + (jog.mov.y - jog.y) * jog.mov.p : jog.y) * T + T;
-    const camX = Math.max(0, Math.min(COL * T - W, px - W / 2)), camY = Math.max(0, Math.min(LIN * T - H, py - H / 2));
+    let camX = Math.max(0, Math.min(COL * T - W, px - W / 2)), camY = Math.max(0, Math.min(LIN * T - H, py - H / 2));
+    if (modo === "inicio") {   // passeio lento de um lado a outro do mapa
+      const vaiVem = (v) => 0.5 - 0.5 * Math.cos(v);
+      camX = Math.max(0, COL * T - W) * vaiVem(t * 0.045);
+      camY = Math.max(0, LIN * T - H) * vaiVem(t * 0.07 + 1);
+    }
     const larguraMundo = COL * T, alturaMundo = LIN * T;
     // se o mundo for menor que a tela, centraliza
     const offX = larguraMundo < W ? (W - larguraMundo) / 2 : -camX, offY = alturaMundo < H ? (H - alturaMundo) / 2 : -camY;
@@ -247,35 +452,61 @@
     const y0 = Math.max(0, Math.floor(-offY / T)), y1 = Math.min(LIN - 1, Math.ceil((H - offY) / T));
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const ch = tile(x, y);
-      CS.desenharTile(ctx, "HDT12S".includes(ch) ? "." : ch, x * T, y * T, x, y, t);
+      CS.desenharTile(ctx, chaoDe(ch, x, y), x * T, y * T, x, y, t);
     }
+    CS.desenharBordas(ctx, (x, y) => { const c = chaoDe(tile(x, y), x, y); return c === "*" ? "." : c === "b" ? "~" : c; }, x0 - 1, x1 + 1, y0 - 1, y1 + 1, t);
     // objetos ordenados pela linha (quem está mais embaixo passa na frente)
     const objs = [];
     arvores.forEach((a) => a.y >= y0 - 1 && a.y <= y1 + 1 && objs.push({ y: a.y + 0.9, f: () => CS.desenharArvore(ctx, a.x * T, a.y * T, a.x, a.y) }));
+    pedras.forEach((p) => p.y >= y0 - 1 && p.y <= y1 + 1 && objs.push({ y: p.y + 0.5, f: () => CS.desenharPedra(ctx, p.x * T, p.y * T) }));
     casas.forEach((c) => objs.push({ y: c.y + 2.9, f: () => CS.desenharCasa(ctx, c.x * T, c.y * T) }));
-    npcs.forEach((n) => objs.push({ y: n.y + 0.95, f: () => {
-      CS.desenharPessoa(ctx, n.x * T + T / 2, n.y * T + T, n.dir, 0, { camisa: n.camisa, cabelo: n.cabelo });
-      const perto = Math.abs(n.x - jog.x) + Math.abs(n.y - jog.y) <= 3;
-      if (!CS.estado.vencidos.includes(n.id) && perto) {
-        const by = n.y * T - 18 + Math.sin(t * 6) * 2;
-        ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(n.x * T + 8, by - 16, 16, 20, 6); ctx.fill();
-        ctx.strokeStyle = "#1d1410"; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = "#d94a3a"; ctx.font = "900 15px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", n.x * T + 16, by);
-      } else if (CS.estado.vencidos.includes(n.id) && perto) {
-        ctx.font = "14px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🏆", n.x * T + 16, n.y * T - 18);
-      }
-    } }));
+    placas.forEach((p) => p.y >= y0 - 1 && p.y <= y1 + 1 && objs.push({ y: p.y + 0.5, f: () => CS.desenharPlaca(ctx, p.x * T, p.y * T) }));
+    npcs.forEach((n) => {
+      const nx = n.mov ? n.x + (n.mov.x - n.x) * n.mov.p : n.x, ny = n.mov ? n.y + (n.mov.y - n.y) * n.mov.p : n.y;
+      objs.push({ y: ny + 0.95, f: () => {
+        const andando = n.mov ? n.anim : null;
+        if (!(n.folha && CS.desenharPersonagem(n.folha, ctx, nx * T + T / 2, ny * T + T, n.dir, andando)))
+          CS.desenharPessoa(ctx, nx * T + T / 2, ny * T + T, n.dir, andando || 0, { camisa: n.camisa, cabelo: n.cabelo });
+        const perto = Math.abs(n.x - jog.x) + Math.abs(n.y - jog.y) <= 3;
+        if (!n.cartas && !n.cartasContra) return;   // quem só conversa não tem "!" nem troféu
+        const vencido = CS.estado.vencidos.includes(n.id);
+        if (n.alerta != null || (!vencido && perto && !n.mov)) {
+          // "!" (quando ela vê o jogador, dá um pulinho)
+          const pulo = n.alerta != null ? -Math.max(0, 8 - (t - n.alerta) * 40) : Math.sin(t * 6) * 2;
+          const by = ny * T - 18 + pulo;
+          ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(nx * T + 8, by - 16, 16, 20, 6); ctx.fill();
+          ctx.strokeStyle = "#1d1410"; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = "#d94a3a"; ctx.font = "900 15px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.fillText("!", nx * T + 16, by);
+        } else if (vencido && perto) {
+          ctx.font = "14px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🏆", nx * T + 16, ny * T - 18);
+        }
+      } });
+    });
     objs.push({ y: py / T - 0.02, f: () => {
       const noMato = CS.AREAS[tile(Math.round(px / T - 0.5), Math.round(py / T - 1))];
-      CS.desenharPessoa(ctx, px, py, jog.dir, jog.mov ? jog.anim : 0, { camisa: "#e53935", cabelo: "#3a2414", bone: "#c62828" });
-      // mato alto cobre as pernas
-      if (noMato && !jog.mov) {
-        const a = CS.AREAS[tile(jog.x, jog.y)];
-        if (a) { ctx.fillStyle = a.mato; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(px + i * 8 - 6, py); ctx.lineTo(px + i * 8 - 1, py - 12 + Math.sin(t * 3 + i)); ctx.lineTo(px + i * 8 + 5, py); ctx.fill(); } }
+      if (!CS.desenharPersonagem("jogador", ctx, px, py, jog.dir, jog.mov ? jog.anim : null))
+        CS.desenharPessoa(ctx, px, py, jog.dir, jog.mov ? jog.anim : 0, { camisa: "#e53935", cabelo: "#3a2414", bone: "#c62828" });
+      // mato alto cobre as pernas: um pedaço do próprio mato por cima, com a borda em tufinhos
+      // que balançam um pouco enquanto anda
+      const areaPe = noMato && tile(Math.round(px / T - 0.5), Math.round(py / T - 1));
+      if (areaPe) {
+        const p = CS.padraoChao(ctx, areaPe, t);
+        const mexe = jog.mov ? Math.sin(jog.anim * Math.PI * 2) * 1.5 : 0;
+        ctx.beginPath(); ctx.moveTo(px - 13, py + 1); ctx.lineTo(px - 13, py - 7);
+        for (let i = 0; i < 5; i++) {
+          const cx = px - 10.4 + i * 5.2, alto = (i % 2 ? 9.5 : 8) + (i % 2 ? mexe : -mexe);
+          ctx.quadraticCurveTo(cx - 2.6, py - alto - 3, cx, py - alto); ctx.quadraticCurveTo(cx + 2.6, py - alto - 3, cx + 2.6, py - 7);
+        }
+        ctx.lineTo(px + 13, py + 1); ctx.closePath();
+        if (p) { ctx.fillStyle = p; ctx.fill(); }
+        else { ctx.fillStyle = CS.AREAS[areaPe].mato; ctx.fill(); }
       }
     } });
     objs.sort((a, b) => a.y - b.y).forEach((o) => o.f());
     ctx.restore();
+    // clima do lugar (mata mais escura, vulcão mais quente) e escurecer ao trocar de mapa
+    if (mapaDef.tom) { ctx.fillStyle = mapaDef.tom; ctx.fillRect(0, 0, W, H); }
+    if (fade) { ctx.fillStyle = `rgba(8,12,18,${fade.escurecendo ? fade.p : 1 - fade.p})`; ctx.fillRect(0, 0, W, H); }
   }
 
   // ---------- loop ----------
@@ -285,6 +516,6 @@
     passo(dt); desenhar();
     requestAnimationFrame(loop);
   }
-  CS.carregar(); montarInicio();
+  CS.carregar();
   requestAnimationFrame(loop);
 })();
