@@ -13,12 +13,16 @@
   const PERFEITA = 0.88;   // qualidade mínima para "foto perfeita"
 
   // ---------- salvar / carregar ----------
-  const vazio = () => ({ cartas: [], baralho: [], vencidos: [], pos: null, prox: 1 });
+  // camera: índice em CS.CAMERAS; perfeitas: fotos perfeitas da missão atual (zera a cada câmera)
+  const vazio = () => ({ cartas: [], baralho: [], vencidos: [], pos: null, prox: 1, camera: 0, perfeitas: 0 });
   CS.estado = vazio();
   CS.carregar = function () {
     try {
       const s = JSON.parse(localStorage.getItem(CHAVE));
-      if (s && Array.isArray(s.cartas)) { CS.estado = { ...vazio(), ...s }; migrar(); }
+      if (s && Array.isArray(s.cartas)) {
+        CS.estado = { ...vazio(), ...s }; migrar();
+        CS.estado.cartas.forEach((c) => { if (c.pontos > CS.PONTOS_MAX) c.pontos = CS.PONTOS_MAX; });   // limite de pontos
+      }
     } catch (e) { /* save corrompido: começa do zero */ }
     return CS.estado.cartas.length > 0 || CS.estado.pos;
   };
@@ -68,7 +72,7 @@
   // soma pontos numa carta; devolve a evolução, se houve
   CS.ganharPontos = function (carta, n) {
     const antes = CS.estagioDe(carta.pontos);
-    carta.pontos += n;
+    carta.pontos = Math.min(CS.PONTOS_MAX, carta.pontos + n);
     const depois = CS.estagioDe(carta.pontos);
     return depois > antes ? { carta, de: antes, para: depois } : null;
   };
@@ -85,8 +89,15 @@
       evoluiu = CS.ganharPontos(carta, ganhou);
       if (perfeita && !carta.brilhante) carta.brilhante = true;
     }
+    // missão da câmera: conta as fotos perfeitas até a meta
+    let missaoCompleta = false;
+    const cam = CS.cameraAtual();
+    if (perfeita && cam.meta && CS.estado.perfeitas < cam.meta) {
+      CS.estado.perfeitas++;
+      missaoCompleta = CS.estado.perfeitas >= cam.meta;
+    }
     CS.salvar();
-    return { carta, ganhou, nova, perfeita, evoluiu };
+    return { carta, ganhou, nova, perfeita, evoluiu, missaoCompleta };
   };
 
   // carta de adversário (não vai para a coleção)
@@ -104,7 +115,7 @@
       const meta = CS.EVOLUCAO[c.estagio];
       xp = meta
         ? `<div class="carta-xp" title="Pontos de foto"><i style="width:${Math.min(100, (c0.pontos / meta) * 100)}%"></i><small>📸 ${c0.pontos}/${meta}</small></div>`
-        : `<div class="carta-xp final"><i style="width:100%"></i><small>📸 ${c0.pontos} · forma final</small></div>`;
+        : `<div class="carta-xp final${c0.pontos >= CS.PONTOS_MAX ? " maximo" : ""}"><i style="width:100%"></i><small>📸 forma final</small></div>`;
     }
     return `
       <div class="carta ${c.brilhante ? "brilhante" : ""} estagio-${c.estagio} ${opts.classe || ""}" style="--tipo:${t.cor};--tipo-esc:${t.escura};--tipo-clara:${t.clara}" data-carta="${c.id}">

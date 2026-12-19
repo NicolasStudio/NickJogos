@@ -95,7 +95,7 @@ CS.ESPECIES = {
                formas: [{ nome: "Brasamelo", desc: "Camelinho de pedra quente. A corcova é um vulcãozinho que solta brasa quando ele espirra." },
                         { nome: "Magmelo",   desc: "A lava escorre pelas rachaduras do corpo. Atravessa a encosta sem nunca sentir sede." },
                         { nome: "Vulcamelo", desc: "Um vulcão que anda. Quando bufa, sai fumaça pelo nariz e a terra fica quente em volta." }] },
-  mariposa:  { tipos: ["veneno", "vento"], hp: 58, atk: 22, def: 9, raridade: "rara", vel: 170,
+  mariposa:  { tipos: ["veneno", "inseto"], hp: 58, atk: 22, def: 9, raridade: "rara", vel: 170,
                imagens: ["Img/ImagemClique/criaturas/mariposa-1.png", "Img/ImagemClique/criaturas/mariposa-2.png", "Img/ImagemClique/criaturas/mariposa-3.png"],
                formas: [{ nome: "Taturoxa",  desc: "Taturana roxa que deixa um rastro de gosma por onde passa. Não encoste nos pelos!" },
                         { nome: "Casulumbra", desc: "Pendurada num galho, só os olhos brilham de dentro do casulo. Solta fumaça roxa quando alguém chega perto." },
@@ -105,6 +105,29 @@ CS.ESPECIES = {
                formas: [{ nome: "Ararinha", desc: "Filhote barulhento de arara-azul. Grita quando está feliz, e está sempre feliz." },
                         { nome: "Araventa", desc: "Mergulha do céu tão rápido que o vento assobia atrás dela." },
                         { nome: "Tufarara", desc: "Quando abre as asas enormes, levanta um tufão que derruba quem estiver na frente." }] },
+  papagaio:  { tipos: ["vento", "veneno"], hp: 60, atk: 22, def: 10, raridade: "rara", vel: 185,
+               // TODO: a 2ª forma usa a imagem da 1ª até chegar a papagaio-2 com fundo transparente
+               imagens: ["Img/ImagemClique/criaturas/papagaio-1.png", "Img/ImagemClique/criaturas/papagaio-1.png", "Img/ImagemClique/criaturas/papagaio-3.png"],
+               formas: [{ nome: "Lourinho",   desc: "Papagaio que cresceu comendo frutinhas perto do lixão. Repete tudo o que ouve, inclusive o zumbido do Geiger." },
+                        { nome: "Lourânio",   desc: "Ganhou placas de metal no peito e as penas brilham no escuro. Onde ele pousa, a grama amarela." },
+                        { nome: "Papatômico", desc: "Quando abre as asas, levanta uma ventania tóxica. As penas das pontas brilham verde-limão." }] },
+  // ---- um tipo só ----
+  // agitada: quase não para quieta no visor da câmera (mais difícil de fotografar)
+  joaninha:  { tipos: ["inseto"], hp: 60, atk: 21, def: 12, raridade: "comum", vel: 235, agitada: true,
+               imagens: ["Img/ImagemClique/criaturas/joaninha-1.png", "Img/ImagemClique/criaturas/joaninha-2.png", "Img/ImagemClique/criaturas/joaninha-3.png"],
+               formas: [{ nome: "Pintinha",   desc: "Joaninha sapeca que não para quieta. Conta as próprias pintas e sempre erra a conta." },
+                        { nome: "Joaninja",   desc: "Usa uma máscara no rosto e some no meio das folhas. Só se vê o vulto vermelho." },
+                        { nome: "Joanarmada", desc: "A carapaça virou armadura e as garras douradas cortam até casca de árvore." }] },
+  totem:     { tipos: ["pedra"], hp: 90, atk: 19, def: 22, raridade: "comum", vel: 55,
+               imagens: ["Img/ImagemClique/criaturas/totem-1.png", "Img/ImagemClique/criaturas/totem-2.png", "Img/ImagemClique/criaturas/totem-3.png"],
+               formas: [{ nome: "Itazinho", desc: "Pedrinha viva que cochila do lado do velho totem da mata. Itá quer dizer pedra em tupi." },
+                        { nome: "Itaruna",  desc: "As runas no peito brilham quando alguém chega perto da clareira que ele protege." },
+                        { nome: "Totemitá", desc: "O próprio guardião do totem. Dizem que a estátua da clareira foi esculpida à sua imagem." }] },
+  coelho:    { tipos: ["raio"], hp: 62, atk: 23, def: 9, raridade: "comum", vel: 190,
+               imagens: ["Img/ImagemClique/criaturas/coelho-1.png", "Img/ImagemClique/criaturas/coelho-2.png", "Img/ImagemClique/criaturas/coelho-3.png"],
+               formas: [{ nome: "Faisquinho", desc: "Coelhinho que solta faísca pelas orelhas quando fica animado. Ou seja: sempre." },
+                        { nome: "Relampejo",  desc: "Pula tão rápido de uma moita para outra que deixa um risco de luz no ar." },
+                        { nome: "Trovoelho",  desc: "Quando bate as patas no chão, o estrondo parece trovão e o pelo fica todo arrepiado." }] },
 };
 // nome de cada espécie = nome da 1ª forma
 // zoom: aumenta na tela as artes que vêm com muita margem vazia (o arquivo não é alterado), uma por forma
@@ -117,6 +140,10 @@ CS.ESPECIES.gosma.zoom = [1.35, 1.45, 1.15];
 CS.ESPECIES.camelo.zoom = [1.3, 1.4, 1.25];
 CS.ESPECIES.mariposa.zoom = [1.5, 1.25, 1.05];
 CS.ESPECIES.arara.zoom = [1.35, 1, 1];
+CS.ESPECIES.joaninha.zoom = [1.35, 1.25, 1];
+CS.ESPECIES.totem.zoom = [1.25, 1.25, 1.15];
+CS.ESPECIES.coelho.zoom = [1.05, 1.2, 1.15];
+CS.ESPECIES.papagaio.zoom = [1.3, 1.3, 1];
 CS.zoomArte = (id, est = 0) => (CS.ESPECIES[id].zoom || [])[est] || 1;
 // recorte: esconde sobras em volta do desenho (o arquivo não é alterado). Elipse em frações de um
 // quadrado com o lado maior da imagem: centro (cx, cy) e raios (rx, ry)
@@ -132,13 +159,28 @@ for (const e of Object.values(CS.ESPECIES)) { e.nome = e.formas[0].nome; e.desc 
 // ---------- evolução ----------
 // pontos de foto acumulados (não zeram ao evoluir): 20 → 2ª forma, 50 → 3ª forma
 CS.EVOLUCAO = [20, 50];
+// depois da forma final os pontos seguem contando (sem mostrar o número) até este limite;
+// no limite a barra fica vermelha. Base para futuras missões de "200 de cada Bichim".
+CS.PONTOS_MAX = 200;
 // TESTE (protótipo): no álbum, com uma criatura aberta, o botão "+ Foto" (ou a tecla +) soma
 // uma foto nela sem precisar caçar de novo. Mude para false para tirar do jogo.
 CS.MODO_TESTE = true;
 CS.PONTOS = { foto: 1, fotoPerfeita: 3, vitoria: 2 };   // vitória: para cada carta que entrou na batalha
 CS.MULT_ESTAGIO = [1, 1.35, 1.75];                      // atributos de cada forma
 CS.MULT_BRILHANTE = 1.1;
-CS.ORDEM = ["fogueirinha", "garoa", "brotinho", "folhuja", "enguinho", "rolabosta", "minhoca", "tatu", "gosma", "camelo", "mariposa", "arara"];
+// câmeras: a Dona Ipê troca por uma melhor quando a missão (fotos perfeitas) é cumprida.
+// mira = raio da mira no visor; foco = segundos para o foco encher; filme = fotos por encontro;
+// meta = fotos perfeitas para ganhar a próxima (o contador zera a cada câmera nova)
+CS.CAMERAS = [
+  { nome: "Câmera velha",        icone: "📷", mira: 38, foco: 1.6,  filme: 3, meta: 20 },
+  { nome: "Câmera compacta",     icone: "📷", mira: 43, foco: 1.35, filme: 3, meta: 50 },
+  { nome: "Câmera digital",      icone: "📸", mira: 48, foco: 1.1,  filme: 3, meta: 100 },
+  { nome: "Câmera profissional", icone: "📸", mira: 53, foco: 0.9,  filme: 4, meta: 200 },
+  { nome: "Teleobjetiva",        icone: "🔭", mira: 58, foco: 0.75, filme: 4, meta: null },
+];
+CS.cameraAtual = () => CS.CAMERAS[Math.min((CS.estado && CS.estado.camera) || 0, CS.CAMERAS.length - 1)];
+
+CS.ORDEM = ["fogueirinha", "garoa", "brotinho", "folhuja", "enguinho", "rolabosta", "minhoca", "tatu", "gosma", "camelo", "mariposa", "arara", "joaninha", "totem", "coelho", "papagaio"];
 
 // folhas de sprites dos personagens (3 colunas × 4 linhas, ver arte.js)
 CS.PERSONAGENS = {
@@ -154,6 +196,7 @@ CS.PERSONAGENS = {
   mochileiro: "Img/ImagemClique/personagem/mochileiro.png",
   nadadora: "Img/ImagemClique/personagem/nadadora.png",
   marta:   "Img/ImagemClique/personagem/marta.png",
+  supervisor: "Img/ImagemClique/personagem/supervisor.png",
 };
 
 // ---------- Mapa: os mapas do mundo ficam em mapas.js ----------
@@ -176,9 +219,51 @@ CS.TEXTURAS = {
 // base: altura (0 a 1) da imagem onde fica o pé do objeto, que encosta no chão do quadrado
 CS.OBJETOS = {
   arvore: { src: "Img/ImagemClique/mapa/arvore.png", largura: 1.3, base: 0.93 },
+  // estátua do totem (clareira escondida da Mata Fechada)
+  totem: { src: "Img/ImagemClique/mapa/totem.png", largura: 4.2, base: 0.97, sombra: 0.8 },
+  "entrada-caverna": { src: "Img/ImagemClique/mapa/entrada-caverna.png", largura: 2.6, base: 0.9 },
+  // Usina Velha: prédio no Rio Grande, barris (obstáculo) e poças verdes (enfeite do chão)
+  usina: { src: "Img/ImagemClique/mapa/usina.png", largura: 11, base: 0.97 },
+  barris: { src: "Img/ImagemClique/mapa/barris.png", largura: 1.8, base: 0.92 },
+  "poca-toxica": { src: "Img/ImagemClique/mapa/poca-toxica.png", largura: 2.4, base: 0.74, filtro: "drop-shadow(0 0 4px rgba(120, 255, 60, 0.6))" },
+  "entrada-vulcanica": { src: "Img/ImagemClique/mapa/entrada-vulcanica.png", largura: 2.6, base: 0.9 },
   "arvore-queimada": { src: "Img/ImagemClique/mapa/arvore-queimada.png", largura: 1.7, base: 0.93,
     sombra: 0.45, filtro: "brightness(1.45) drop-shadow(0 0 3px rgba(255, 150, 70, 0.75))" },
   pedra:  { src: "Img/ImagemClique/mapa/pedra.png", largura: 1.4, base: 0.97 },
   flores: { src: "Img/ImagemClique/mapa/flores.png", largura: 1.6, base: 1.17 },
   casa:   { src: "Img/ImagemClique/mapa/casa.png", largura: 3.3, base: 0.97 },   // ocupa 3x3 quadrados
 };
+
+// peças da folha de pedras vulcânicas: "recorte" [x, y, largura, altura] desenha só aquele pedaço
+// da folha na hora de mostrar (o arquivo fica inteiro). "cinza" tira o tom de fogo, para a Gruta.
+(function () {
+  const src = "Img/ImagemClique/mapa/pedras-vulcanicas.png", cinza = "saturate(0.25) brightness(1.25)";
+  const p = (recorte, largura, extra) => ({ src, recorte, largura, base: 0.95, ...extra });
+  Object.assign(CS.OBJETOS, {
+    // paredes de caverna (uma por quadrado, escolhida pela posição)
+    "rocha-vulc-1": p([11, 92, 329, 383], 1.35),   // pico com lava
+    "rocha-vulc-2": p([332, 200, 308, 248], 1.35),
+    "rocha-vulc-3": p([638, 200, 329, 275], 1.35),
+    "rocha-vulc-4": p([968, 224, 317, 221], 1.35),
+    "rocha-vulc-5": p([1283, 110, 242, 363], 1.15),  // pico alto
+    "rocha-vulc-6": p([20, 540, 248, 193], 1.3),
+    "rocha-lisa-1": p([284, 556, 232, 184], 1.3),
+    "rocha-lisa-2": p([532, 556, 280, 176], 1.35),
+    "rocha-lisa-3": p([828, 540, 208, 192], 1.2),
+    "rocha-cinza-1": p([284, 556, 232, 184], 1.3, { filtro: cinza }),
+    "rocha-cinza-2": p([532, 556, 280, 176], 1.35, { filtro: cinza }),
+    "rocha-cinza-3": p([828, 540, 208, 192], 1.2, { filtro: cinza }),
+    // pedras soltas no caminho (o)
+    "pedra-vulc-1": p([1316, 580, 200, 160], 1.05),
+    "pedra-vulc-2": p([36, 804, 232, 144], 1.1),
+    "pedra-vulc-3": p([1188, 828, 152, 104], 0.85),
+    cristal:         p([1060, 516, 240, 224], 1.2, { filtro: "drop-shadow(0 0 6px rgba(255, 110, 40, 0.8))" }),
+    "cristal-p":     p([980, 804, 160, 144], 0.9, { filtro: "drop-shadow(0 0 5px rgba(255, 110, 40, 0.8))" }),
+    "pedra-cinza":   p([828, 540, 208, 192], 1.0, { filtro: cinza }),
+    // enfeites do chão (não bloqueiam)
+    "pedrinhas-1": p([324, 828, 224, 96], 0.8),
+    "pedrinhas-2": p([604, 844, 184, 96], 0.7),
+    "pedrinhas-cinza-1": p([324, 828, 224, 96], 0.8, { filtro: cinza }),
+    "pedrinhas-cinza-2": p([604, 844, 184, 96], 0.7, { filtro: cinza }),
+  });
+})();

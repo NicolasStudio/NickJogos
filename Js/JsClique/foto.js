@@ -3,13 +3,15 @@
 // -------------------------------------------------------------
 //  A criatura passeia pelo visor. O jogador leva a mira até ela; enquanto
 //  ela está dentro da mira o foco enche. Fotografar com foco cheio e bem no
-//  centro dá a melhor carta. São 3 fotos; acabou o filme, ela foge.
+//  centro dá a melhor carta. Acabou o filme ou a paciência, ela foge.
+//  A mira, o tempo de foco e o filme vêm da câmera atual (CS.CAMERAS).
 // =============================================================
 (() => {
   const CS = window.CS;
   const $ = (id) => document.getElementById(id);
-  const W = 640, H = 400, R = 58;           // tamanho do visor e raio da mira
-  const FILME = 3, TEMPO_FOCO = 0.7;
+  const W = 640, H = 400;                  // tamanho do visor
+  let R = 58, FILME = 3, TEMPO_FOCO = 0.7;  // mira, filme e foco: vêm da câmera em cada encontro
+  const FOCO_MIN = 0.5;                     // abaixo disso a foto sai tremida
   const tela = $("fotoTela"), ctx = tela.getContext("2d");
 
   let f = null;   // estado do encontro
@@ -22,13 +24,15 @@
   window.addEventListener("resize", ajustar);
 
   CS.iniciarFoto = function (areaId, especie, aoFim) {
-    const e = CS.ESPECIES[especie], area = CS.AREAS[areaId];
+    const e = CS.ESPECIES[especie], area = CS.AREAS[areaId], cam = CS.cameraAtual();
+    R = cam.mira; FILME = cam.filme; TEMPO_FOCO = cam.foco;
+    const paciencia = e.raridade === "rara" ? 12 : 16;   // segundos até ele cansar e ir embora
     f = {
-      area, especie, e, aoFim, filme: FILME, t: 0, foco: 0, acabou: false,
+      area, especie, e, aoFim, filme: FILME, t: 0, foco: 0, acabou: false, paciencia, pacMax: paciencia,
       cri: { x: 200 + Math.random() * 240, y: 210, alvo: null, pausa: 0.6, susto: 0, virar: false },
       mira: { x: W / 2, y: H / 2 }, teclas: {}, flash: 0, msg: null, msgT: 0, escala: 1,
     };
-    $("fotoTitulo").innerHTML = `<b>${e.nome}</b> selvagem apareceu! <small>${e.tipos.map((x) => CS.TIPOS[x].icone).join("")} ${area.nome}${e.raridade === "rara" ? " · ⭐ rara" : ""}</small>`;
+    $("fotoTitulo").innerHTML = `<b>${e.nome}</b> selvagem apareceu! <small>${e.tipos.map((x) => CS.TIPOS[x].icone).join("")} ${area.nome}${e.raridade === "rara" ? " · ⭐ rara" : ""} · ${cam.icone} ${cam.nome}</small>`;
     atualizarFilme();
     $("telaFoto").classList.remove("escondido");
     ajustar();
@@ -68,7 +72,7 @@
     const d = distancia();
     const q = d < R ? f.foco * (1 - 0.5 * d / R) : 0;
     if (d >= R) return falhou("Errou! A foto saiu sem o Bichim.");
-    if (q < 0.3) return falhou("Ficou tremida… espere o foco ficar verde.");
+    if (q < FOCO_MIN) return falhou("Ficou tremida… espere o foco ficar verde.");
     f.acabou = true;
     f.msg = q >= 0.88 ? "✨ Foto perfeita!" : "📸 Boa foto!"; f.msgT = 9;
     const resultado = CS.registrarFoto(f.especie, q);
@@ -79,6 +83,10 @@
     f.msg = msg; f.msgT = 1.6;
     f.cri.susto = 1.2; f.cri.alvo = null; f.cri.pausa = 0; f.foco = 0;
     if (f.filme <= 0) { f.acabou = true; f.fugiu = true; f.msg = `${f.e.nome} fugiu!`; f.msgT = 9; setTimeout(() => terminar(null, `${f.e.nome} fugiu… acabou o filme.`), 1100); }
+  }
+  function cansou() {   // a paciência acabou: ele vai embora mesmo com filme sobrando
+    f.acabou = true; f.fugiu = true; f.msg = `${f.e.nome} cansou e foi embora!`; f.msgT = 9;
+    setTimeout(() => terminar(null, `${f.e.nome} cansou de esperar e foi embora.`), 1100);
   }
   function terminar(carta, msg) {
     if (!f) return;
@@ -103,12 +111,14 @@
       else {
         if (!c.alvo) c.alvo = { x: 80 + Math.random() * (W - 160), y: 140 + Math.random() * (H - 230) };
         const dx = c.alvo.x - c.x, dy = c.alvo.y - c.y, d = Math.hypot(dx, dy);
-        const v = f.e.vel * (c.susto > 0 ? 1.8 : 1) * dt;
-        if (d <= v) { c.x = c.alvo.x; c.y = c.alvo.y; c.alvo = null; c.pausa = 0.25 + Math.random() * (f.e.raridade === "rara" ? 0.5 : 1.1); }
+        const v = f.e.vel * 1.2 * (c.susto > 0 ? 1.8 : 1) * dt;
+        if (d <= v) { c.x = c.alvo.x; c.y = c.alvo.y; c.alvo = null; c.pausa = f.e.agitada ? 0.05 + Math.random() * 0.15 : 0.2 + Math.random() * (f.e.raridade === "rara" ? 0.35 : 0.75); }
         else { c.x += (dx / d) * v; c.y += (dy / d) * v; c.virar = dx < 0; }
       }
       c.susto = Math.max(0, c.susto - dt);
     }
+    // paciência
+    if (!f.acabou) { f.paciencia -= dt; if (f.paciencia <= 0) cansou(); }
     // foco
     if (!f.acabou) {
       if (distancia() < R) f.foco = Math.min(1, f.foco + dt / TEMPO_FOCO);
@@ -148,6 +158,12 @@
     });
     if (Math.floor(f.t * 2) % 2 === 0) { ctx.fillStyle = "#e53935"; ctx.beginPath(); ctx.arc(40, 40, 6, 0, Math.PI * 2); ctx.fill(); }
     ctx.font = "800 14px Nunito, sans-serif"; ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.fillText("REC", 52, 45);
+    // paciência do Bichim (quando acaba, ele vai embora)
+    const pac = Math.max(0, f.paciencia / f.pacMax);
+    ctx.textAlign = "right"; ctx.fillText("paciência", W - 168, 45);
+    ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(W - 160, 34, 120, 12);
+    ctx.fillStyle = pac > 0.5 ? "#4cff7a" : pac > 0.25 ? "#ffc83d" : "#ff5a4a"; ctx.fillRect(W - 160, 34, 120 * pac, 12);
+    ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 2; ctx.strokeRect(W - 160, 34, 120, 12);
 
     const m = f.mira, focado = f.foco >= 1;
     ctx.strokeStyle = focado ? "#4cff7a" : "#fff"; ctx.lineWidth = 3;
