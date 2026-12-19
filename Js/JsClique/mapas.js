@@ -22,7 +22,7 @@ CS.ESTILOS_MATO = {
   brejo:   { textura: "mato-brejo",   ceu: ["#a8d8d0", "#e6f5ef"], chao: "#5f9e8a", mato: "#3d7a66" },
   lixao:   { textura: "mato-brejo",   ceu: ["#c9d49a", "#eef2d6"], chao: "#7d8a3a", mato: "#5a6a22" },
   cerrado: { textura: "mato-vulcao",  ceu: ["#ffd08a", "#fff2d6"], chao: "#c49a45", mato: "#9a6a25" },
-  lamacal: { textura: "mato-brejo",   ceu: ["#b8c4a0", "#eef0de"], chao: "#7a5a3a", mato: "#5a3e24" },
+  lamacal: { textura: "mato-lama",    ceu: ["#b8c4a0", "#eef0de"], chao: "#7a5a3a", mato: "#5a3e24" },
   vulcao:  { textura: "mato-vulcao",  ceu: ["#ffc59e", "#ffe9d6"], chao: "#a8643d", mato: "#7d3f22" },
   // caverna: não tem mato alto, os Bichins aparecem no chão todo (semMato)
   // chance e passosMin: na caverna o chão todo é área de encontro, então a chance por passo é menor
@@ -95,15 +95,15 @@ CS.MAPAS = {
     linhas: [
       "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
       "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-      "TT....T.......T..oT..T......T..T..TT",
-      "TT.HHH......HHH......HHH.*.T......TT",
-      "TT.HHH......HHH......HHH....*.*...TT",
-      "TTTHDHTT.*..HDH..*...HDH.....*....TT",
-      "TT*.I.S......=........=........T..TT",
-      "TT..=........=........=....o......TT",
-      "TT..=........=........=...........TT",
-      "TT..=........=.....o..=.**........TT",
-      "TT..=........=........=........P..TT",
+      "TT....T.......T..oT..T............TT",
+      "TT.HHH......HHH......HHH.*.T.HHH..TT",
+      "TT.HHH......HHH......HHH.....HHH..TT",
+      "TTTHDHTT.*..HDH..*...HDH.....HDH..TT",
+      "TT*.I.S......=........=.......=...TT",
+      "TT..=........=........=....o..=...TT",
+      "TT..=........=........=.......=...TT",
+      "TT..=........=.....o..=.**....=...TT",
+      "TT..=........=........=.......=.P.TT",
       "TT..================================",
       "TT................=...............TT",
       "TT......*.......*.=....T.......T..TT",
@@ -127,7 +127,8 @@ CS.MAPAS = {
            ["Ei, você é novo por aqui? Eu também acabei de ganhar minha primeira carta!", "Vamos batalhar!"],
            "Puxa… sua carta é forte mesmo!", "Vou fotografar mais minhocas no quintal e volto mais forte!", { dir: 1, visao: 3 }),
     },
-    placas: { "31,10": "→ Trilha da Campina\nE depois dela, o Rio Grande." },
+    casas: ["casa", "casa-azul", "casa-amarela", "casa-verde"],   // cor do telhado de cada casa, da esquerda para a direita
+    placas: { "32,10": "→ Trilha da Campina\nE depois dela, o Rio Grande." },
     saidas: { leste: { mapa: "trilha", d: 0 } },
   },
 
@@ -408,9 +409,9 @@ CS.MAPAS = {
       "TT*.....=.aaaaaaa..~~~~~......Taaaaaaaaaaa..TT",
       "TT..T...=.aaaaaaa..~~~~~....T....aaaaaaaa...TT",
       "TT......=..Taaa....~~~~~.....*....a.aa......TT",
-      "TT......=..T..T....~~~~~..............T.....TT",
+      "TT....P.=..T..T....~~~~~..............T.....TT",
       "TT...*..=.*........~~~~~.....*.........*..T.TT",
-      "TTT....P=..*.......~~~~~....................TT",
+      "TTT.....=..*.......~~~~~....................TT",
       "TTTTTTTT=TTTTTTTTTT~~~~~TTTTTTTTTTTTTTTTTTTTTT",
       "TTTTTTTT=TTTTTTTTTT~~~~~TTTTTTTTTTTTTTTTTTTTTT",
     ],
@@ -426,7 +427,7 @@ CS.MAPAS = {
       3: treinador("dani", "Dani", NADADORA, [{ especie: "enguinho", estagio: 1 }, { especie: "arara" }],
            ["Treino na lagoa todo dia. Hoje eu treino com você!"], "Você é rápido! Mais rápido que minha enguia.", "A entrada da gruta fica entre as pedras, lá em cima.", { dir: 1, visao: 2 }),
     },
-    placas: { "7,31": "Lagoa Azul\n↓ Rio Grande · ↗ Gruta (no alto, entre as pedras)" },
+    placas: { "6,29": "Lagoa Azul\n↓ Rio Grande · ↗ Gruta (no alto, entre as pedras)" },
     saidas: { sul: { mapa: "rio", d: 0 } },
     portas: { "40,2": { mapa: "gruta", x: 34, y: 6, dir: 1 } },
   },
@@ -598,7 +599,7 @@ CS.MAPAS = {
     areas: {
       c: { estilo: "brejo", nome: "Brejo", tabela: [["garoa", 35], ["brotinho", 25], ["minhoca", 20], ["capivara", 12], ["enguinho", 8]] },
       // lamaçal: onde o hipopótamo de lama se esconde (raro)
-      x: { estilo: "lamacal", nome: "Lamaçal", tabela: [["minhoca", 35], ["tatu", 30], ["capivara", 20], ["hipopotamo", 15]] },
+      x: { estilo: "lamacal", nome: "Lamaçal", tabela: [["minhoca", 45], ["tatu", 35], ["hipopotamo", 20]] },
     },
     pessoas: {
       1: treinador("clara", "Clara", NADADORA, [{ especie: "garoa", estagio: 1 }, { especie: "capivara" }],

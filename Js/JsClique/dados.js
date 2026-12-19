@@ -237,6 +237,8 @@ CS.TEXTURAS = {
   grama: { src: "Img/ImagemClique/mapa/grama.png", blocos: 4 },
   "mato-campina": { src: "Img/ImagemClique/mapa/mato-campina.png", blocos: 4 },
   "mato-brejo":   { src: "Img/ImagemClique/mapa/mato-brejo.png", blocos: 4 },
+  // lamaçal: o mesmo mato do brejo, pintado de marrom-lama só na tela
+  "mato-lama":    { src: "Img/ImagemClique/mapa/mato-brejo.png", blocos: 4, filtro: "sepia(1) saturate(1.6) hue-rotate(-12deg) brightness(0.78)" },
   "mato-vulcao":  { src: "Img/ImagemClique/mapa/mato-vulcao.png", blocos: 4 },
   caminho:        { src: "Img/ImagemClique/mapa/caminho.png", blocos: 4 },
   agua:           { src: "Img/ImagemClique/mapa/agua.png", blocos: 4 },
@@ -261,7 +263,12 @@ CS.OBJETOS = {
     sombra: 0.45, filtro: "brightness(1.45) drop-shadow(0 0 3px rgba(255, 150, 70, 0.75))" },
   pedra:  { src: "Img/ImagemClique/mapa/pedra.png", largura: 1.4, base: 0.97 },
   flores: { src: "Img/ImagemClique/mapa/flores.png", largura: 1.6, base: 1.17 },
-  casa:   { src: "Img/ImagemClique/mapa/casa.png", largura: 3.3, base: 0.97 },   // ocupa 3x3 quadrados
+  casa:   { src: "Img/ImagemClique/mapa/casa.png", largura: 3.5, base: 0.97 },   // ocupa 3x3 quadrados
+  // a mesma casa com outra cor de telhado (trocada só na tela; ver "casas" no mapa)
+  "casa-azul":    { src: "Img/ImagemClique/mapa/casa.png", largura: 3.5, base: 0.97, telhado: 212 },
+  "casa-amarela": { src: "Img/ImagemClique/mapa/casa.png", largura: 3.5, base: 0.97, telhado: 44 },
+  "casa-verde":   { src: "Img/ImagemClique/mapa/casa.png", largura: 3.5, base: 0.97, telhado: 128 },
+  "casa-roxa":    { src: "Img/ImagemClique/mapa/casa.png", largura: 3.5, base: 0.97, telhado: 280 },
 };
 
 // peças da folha de pedras vulcânicas: "recorte" [x, y, largura, altura] desenha só aquele pedaço
