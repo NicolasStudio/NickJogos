@@ -1,5 +1,5 @@
 // =============================================================
-//  Clique Selvagem — dados do jogo (tipos, criaturas, evolução, texturas). O mundo fica em mapas.js
+//  Bichingrafia — dados do jogo (tipos, criaturas, evolução, texturas). O mundo fica em mapas.js
 // -------------------------------------------------------------
 //  Para trocar o desenho de uma criatura por uma arte de verdade:
 //  coloque o PNG (1024x1024, fundo transparente, sem texto) em

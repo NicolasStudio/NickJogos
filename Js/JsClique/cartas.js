@@ -1,5 +1,5 @@
 // =============================================================
-//  Clique Selvagem — cartas, evolução, coleção salva e álbum
+//  Bichingrafia — cartas, evolução, coleção salva e álbum
 // -------------------------------------------------------------
 //  Uma carta por criatura. Cada foto (e cada vitória) soma pontos na
 //  carta daquela criatura; com 20 pontos ela vira a 2ª forma e com 50 a 3ª.

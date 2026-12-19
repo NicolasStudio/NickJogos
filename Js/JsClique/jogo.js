@@ -1,5 +1,5 @@
 // =============================================================
-//  Clique Selvagem — mapa, movimento, encontros e treinadores
+//  Bichingrafia — mapa, movimento, encontros e treinadores
 // =============================================================
 (() => {
   const CS = window.CS;
