@@ -1,5 +1,5 @@
 // =============================================================
-//  Clique Selvagem — escanear (fotografar) a criatura
+//  Bichingrafia — escanear (fotografar) a criatura
 // -------------------------------------------------------------
 //  A criatura passeia pelo visor. O jogador leva a mira até ela; enquanto
 //  ela está dentro da mira o foco enche. Fotografar com foco cheio e bem no

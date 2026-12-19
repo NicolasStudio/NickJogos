@@ -75,6 +75,10 @@ function abrirJogoFlechaCerteira(){
     window.location.href = "jogoArqueiro.html";
 }
 
+function abrirJogoBichingrafia(){
+    window.location.href = "jogoCliqueSelvagem.html";
+}
+
 // Estado atual dos filtros (categoria + busca)
 let categoriaAtual = 'Todos';
 let termoBusca = '';
@@ -154,6 +158,9 @@ function filtrarJogosPorCategoria(categoria) {
             } else if (titulo === 'Flecha Certeira') {
                 // Flecha Certeira pertence a Ação E Puzzle (mira + pensar no caminho da flecha)
                 pertenceACategoria = (categoria === 'Ação' || categoria === 'Puzzle');
+            } else if (titulo === 'Bichingrafia') {
+                // Bichingrafia pertence a Aventura E Jogos de Cartas (explorar o mundo + batalhas de cartas)
+                pertenceACategoria = (categoria === 'Aventura' || categoria === 'Jogos de Cartas');
             } else if (titulo === 'Eternal Adventure') {
                 // Eternal Adventure pertence a Aventura E Multiplayer
                 pertenceACategoria = (categoria === 'Aventura' || categoria === 'Multiplayer');

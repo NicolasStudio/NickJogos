@@ -1,5 +1,5 @@
 // =============================================================
-//  Clique Selvagem — arte desenhada por código (provisória)
+//  Bichingrafia — arte desenhada por código (provisória)
 //  Criaturas, blocos do mapa e personagens. Quando chegarem as artes
 //  de verdade, CS.desenharCriatura usa a imagem no lugar do desenho.
 // =============================================================

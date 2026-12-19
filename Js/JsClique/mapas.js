@@ -1,5 +1,5 @@
 // =============================================================
-//  Clique Selvagem — o mundo: mapas, mato alto, pessoas e placas
+//  Bichingrafia — o mundo: mapas, mato alto, pessoas e placas
 // -------------------------------------------------------------
 //  Cada mapa é uma lista de linhas; cada letra é um quadrado de 32 px:
 //   . grama   = trilha   ~ água   b ponte   T árvore   o pedra   * flores

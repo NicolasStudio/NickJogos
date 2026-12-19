@@ -1,5 +1,5 @@
 // =============================================================
-//  Clique Selvagem — tela inicial, configurações e história de abertura
+//  Bichingrafia — tela inicial, configurações e história de abertura
 // -------------------------------------------------------------
 //  Novo jogo → a Dona Ipê apresenta o vale, pergunta o nome, explica o
 //  básico (foto, carta, tipos) e o jogador escolhe o primeiro Bichim.

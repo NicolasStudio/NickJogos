@@ -1,5 +1,5 @@
 // =============================================================
-//  Clique Selvagem — batalha de cartas (por turnos)
+//  Bichingrafia — batalha de cartas (por turnos)
 // -------------------------------------------------------------
 //  Dano = ataque × vantagem do tipo do golpe (±10% de sorte) − metade da defesa.
 //  Cada tipo do Bichim é um golpe; o efeito conta os 2 tipos de quem apanha.
