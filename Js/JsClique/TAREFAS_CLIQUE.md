@@ -83,8 +83,8 @@ Hoje o caminho é sempre em linha reta: um mapa leva ao próximo. A ideia é abr
       paredes da Caverna de Magma, pedras da Encosta; versão cinza nas paredes da Gruta
 
 ## Para o final (fazer tudo de uma vez quando o jogo estiver quase pronto)
-- [ ] Desligar o modo de teste: `CS.MODO_TESTE = false` em `dados.js`
-      (hoje o álbum mostra o botão "+ Foto" que soma fotos sem caçar)
+- [x] Desligar o modo de teste: `CS.MODO_TESTE = false` em `dados.js`
+      (o botão "+ Foto" e a tecla + do álbum somavam fotos sem caçar; para testar, volte para true)
 - [ ] Versão para celular (controles na tela e layout)
 - [ ] Comprimir as imagens: muitas têm de 1 a 2,7 MB e deixam o jogo lento para carregar
 - [ ] Imagem da Minhocuçu (3ª forma da minhoca) com fundo transparente.
