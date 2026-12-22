@@ -190,8 +190,8 @@ CS.EVOLUCAO = [20, 50];
 // no limite a barra fica vermelha. Base para futuras missões de "200 de cada Bichim".
 CS.PONTOS_MAX = 200;
 // TESTE (protótipo): no álbum, com uma criatura aberta, o botão "+ Foto" (ou a tecla +) soma
-// uma foto nela sem precisar caçar de novo. Mude para false para tirar do jogo.
-CS.MODO_TESTE = true;
+// uma foto nela sem precisar caçar de novo. Desligado no jogo; mude para true só para testar.
+CS.MODO_TESTE = false;
 CS.PONTOS = { foto: 1, fotoPerfeita: 3, vitoria: 2 };   // vitória: para cada carta que entrou na batalha
 CS.MULT_ESTAGIO = [1, 1.35, 1.75];                      // atributos de cada forma
 CS.MULT_BRILHANTE = 1.1;
