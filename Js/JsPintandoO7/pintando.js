@@ -428,7 +428,7 @@
   function sortearOpcoes(g) {
     const usadas = new Set(entradas(g.palavras).map(([, p]) => chave(p)));
     const vistas = new Set(JSON.parse(localStorage.getItem("p7-vistas") || "[]"));
-    const todas = [...new Set((g.temas || Object.keys(TEMAS)).flatMap((t) => TEMAS[t] || []))].filter((p) => !usadas.has(chave(p)));
+    const todas = [...new Set((g.temas || Object.keys(TEMAS)).flatMap((t) => TEMAS[t] || []))].filter((p) => p && p.trim() && !usadas.has(chave(p)));
     const novas = todas.filter((p) => !vistas.has(chave(p)));
     const base = novas.length >= 3 ? novas : todas;
     return shuffle(base).slice(0, 3);
