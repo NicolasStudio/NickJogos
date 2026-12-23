@@ -83,6 +83,10 @@ function abrirJogoXadrez(){
     window.location.href = "jogoXadrez.html";
 }
 
+function abrirJogoFinalPixel(){
+    window.location.href = "jogoFinalPixel.html";
+}
+
 // Estado atual dos filtros (categoria + busca)
 let categoriaAtual = 'Todos';
 let termoBusca = '';
@@ -159,6 +163,9 @@ function filtrarJogosPorCategoria(categoria) {
             } else if (titulo === 'GeoChute' || titulo === 'Quem sou eu? Anime' || titulo === 'Stop!') {
                 // GeoChute pertence a Puzzle E Multiplayer (dá para jogar sozinho ou online)
                 pertenceACategoria = (categoria === 'Puzzle' || categoria === 'Multiplayer');
+            } else if (titulo === 'Final Pixel') {
+                // Final Pixel pertence a Ação E Multiplayer (luta 1x1 no mesmo teclado)
+                pertenceACategoria = (categoria === 'Ação' || categoria === 'Multiplayer');
             } else if (titulo === 'Flecha Certeira') {
                 // Flecha Certeira pertence a Ação E Puzzle (mira + pensar no caminho da flecha)
                 pertenceACategoria = (categoria === 'Ação' || categoria === 'Puzzle');

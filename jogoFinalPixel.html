@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Nicolas de Almeida Sousa">
+    <title>NickJogos - Final Pixel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@600;800;900&display=swap">
+    <link rel="stylesheet" href="Css/header.css">
+    <script src="Js/cabecalho.js" defer></script>
+    <link rel="stylesheet" href="Css/footer.css">
+    <link rel="stylesheet" href="Css/StylesFinalPixel/style.css">
+    <script src="Js/JsFinalPixel/lutadores.js" defer></script>
+    <script src="Js/JsFinalPixel/sons.js" defer></script>
+    <script src="Js/JsFinalPixel/cenarios.js" defer></script>
+    <script src="Js/JsFinalPixel/jogo.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav class="navbar">
+                <a href="index.html" class="logo">
+                    <i class="fas fa-gamepad"></i>
+                    NickJogos
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="fp-pagina">
+        <div class="fp-palco" id="fpPalco">
+            <canvas id="fpCanvas" width="1280" height="720"></canvas>
+
+            <button class="fp-som" id="fpSom" title="Volume"><i class="fas fa-volume-high"></i></button>
+            <!-- volume: abre ao clicar no alto-falante; arraste a barra (ou use a rodinha do mouse) -->
+            <div class="fp-volume" id="fpVolume">
+                <strong class="fp-volume-num" id="fpVolumeNum">80</strong>
+                <div class="fp-volume-trilho" id="fpVolumeTrilho">
+                    <div class="fp-volume-cheio" id="fpVolumeCheio"></div>
+                    <div class="fp-volume-padrao" title="Volume padrão (80)"></div>
+                    <div class="fp-volume-pino" id="fpVolumePino"></div>
+                </div>
+                <button class="fp-volume-mudo" id="fpVolumeMudo" title="Silenciar"><i class="fas fa-volume-xmark"></i></button>
+            </div>
+
+            <!-- carregando -->
+            <div class="fp-tela visivel" id="fpCarregando">
+                <p class="fp-carregando">Carregando...</p>
+            </div>
+
+            <!-- tela inicial -->
+            <div class="fp-tela" id="fpInicio">
+                <h1 class="fp-logo" translate="no">FINAL <span>PIXEL</span></h1>
+                <p class="fp-subtitulo">Luta 1x1 no mesmo teclado</p>
+                <div class="fp-menu">
+                    <button class="fp-botao" id="fpJogar"><i class="fas fa-user-group"></i> 2 Jogadores</button>
+                    <button class="fp-botao" disabled><i class="fas fa-robot"></i> Contra o computador <small>em breve</small></button>
+                </div>
+                <p class="fp-dica">Aperte <kbd>Enter</kbd> para começar</p>
+                <p class="fp-aviso" id="fpAvisoToque"><i class="fas fa-keyboard"></i> Final Pixel é jogado no teclado: use um computador.</p>
+            </div>
+
+            <!-- seleção de lutadores -->
+            <div class="fp-tela" id="fpSelecao">
+                <h2 class="fp-titulo-tela">Escolha seu lutador</h2>
+                <div class="fp-sel">
+                    <div class="fp-sel-lado p1" id="fpLado0">
+                        <span class="fp-tag">P1</span>
+                        <canvas class="fp-previa" width="240" height="240"></canvas>
+                        <strong class="fp-nome" translate="no"></strong>
+                        <span class="fp-desc"></span>
+                        <div class="fp-stats"></div>
+                        <span class="fp-estado"></span>
+                        <button class="fp-botao pequeno fp-confirmar" data-j="0"></button>
+                    </div>
+                    <div class="fp-cards" id="fpCards"></div>
+                    <div class="fp-sel-lado p2" id="fpLado1">
+                        <span class="fp-tag">P2</span>
+                        <canvas class="fp-previa" width="240" height="240"></canvas>
+                        <strong class="fp-nome" translate="no"></strong>
+                        <span class="fp-desc"></span>
+                        <div class="fp-stats"></div>
+                        <span class="fp-estado"></span>
+                        <button class="fp-botao pequeno fp-confirmar" data-j="1"></button>
+                    </div>
+                </div>
+                <p class="fp-dica">
+                    P1: <kbd>A</kbd><kbd>D</kbd> escolher, <kbd>F</kbd> confirmar, <kbd>G</kbd> voltar
+                    &nbsp;·&nbsp;
+                    P2: <kbd>←</kbd><kbd>→</kbd> escolher, <kbd>1</kbd> ou <kbd>,</kbd> confirmar, <kbd>2</kbd> ou <kbd>.</kbd> voltar
+                </p>
+                <div class="fp-menu linha">
+                    <button class="fp-botao pequeno" id="fpSelVoltar"><i class="fas fa-arrow-left"></i> Voltar</button>
+                </div>
+            </div>
+
+            <!-- escolha de cenário: cada jogador vota, o jogo sorteia entre os votos -->
+            <div class="fp-tela" id="fpCenario">
+                <h2 class="fp-titulo-tela">Escolha o cenário</h2>
+                <div class="fp-cens" id="fpCens"></div>
+                <div class="fp-votos">
+                    <div class="fp-voto p1" id="fpVoto0">
+                        <span class="fp-tag">P1</span>
+                        <div class="fp-voto-info">
+                            <strong class="fp-voto-nome" translate="no"></strong>
+                            <span class="fp-estado"></span>
+                        </div>
+                        <button class="fp-botao pequeno fp-votar" data-j="0"></button>
+                    </div>
+                    <div class="fp-sorteio" id="fpSorteio"></div>
+                    <div class="fp-voto p2" id="fpVoto1">
+                        <span class="fp-tag">P2</span>
+                        <div class="fp-voto-info">
+                            <strong class="fp-voto-nome" translate="no"></strong>
+                            <span class="fp-estado"></span>
+                        </div>
+                        <button class="fp-botao pequeno fp-votar" data-j="1"></button>
+                    </div>
+                </div>
+                <p class="fp-dica">
+                    Cada um vota em um cenário; se os votos forem diferentes, o jogo sorteia entre os dois.
+                    <br>
+                    P1: <kbd>A</kbd><kbd>D</kbd> escolher, <kbd>F</kbd> votar, <kbd>G</kbd> voltar
+                    &nbsp;·&nbsp;
+                    P2: <kbd>←</kbd><kbd>→</kbd> escolher, <kbd>1</kbd> ou <kbd>,</kbd> votar, <kbd>2</kbd> ou <kbd>.</kbd> voltar
+                </p>
+                <div class="fp-menu linha">
+                    <button class="fp-botao pequeno" id="fpCenVoltar"><i class="fas fa-arrow-left"></i> Lutadores</button>
+                </div>
+            </div>
+
+            <!-- pausa -->
+            <div class="fp-tela" id="fpPausa">
+                <h2 class="fp-titulo-tela">Pausado</h2>
+                <div class="fp-menu">
+                    <button class="fp-botao" id="fpContinuar"><i class="fas fa-play"></i> Continuar</button>
+                    <button class="fp-botao" id="fpVerControles"><i class="fas fa-keyboard"></i> Controles</button>
+                    <button class="fp-botao" id="fpPausaSair"><i class="fas fa-house"></i> Menu inicial</button>
+                </div>
+            </div>
+
+            <!-- controles (aberto pela pausa) -->
+            <div class="fp-tela" id="fpControles">
+                <h2 class="fp-titulo-tela">Controles</h2>
+                <div class="fp-ctrl">
+                    <div class="fp-ctrl-jogador p1">
+                        <h3>Jogador 1 <span id="fpCtrlNome0" translate="no"></span></h3>
+                        <p><kbd>A</kbd><kbd>D</kbd> andar &nbsp;<kbd>W</kbd> pular</p>
+                        <p><kbd>F</kbd> rápido &nbsp;<kbd>G</kbd> forte &nbsp;<kbd>H</kbd> especial</p>
+                        <div class="fp-ctrl-golpes" id="fpCtrlGolpes0"></div>
+                    </div>
+                    <div class="fp-ctrl-jogador p2">
+                        <h3>Jogador 2 <span id="fpCtrlNome1" translate="no"></span></h3>
+                        <p><kbd>←</kbd><kbd>→</kbd> andar &nbsp;<kbd>↑</kbd> pular</p>
+                        <p><kbd>1</kbd> ou <kbd>,</kbd> rápido &nbsp;<kbd>2</kbd> ou <kbd>.</kbd> forte &nbsp;<kbd>3</kbd> ou <kbd>;</kbd> especial</p>
+                        <div class="fp-ctrl-golpes" id="fpCtrlGolpes1"></div>
+                    </div>
+                    <div class="fp-ctrl-regras">
+                        <p><b>Defesa:</b> andar para trás defende, mas ainda passa um pouco do dano.</p>
+                        <p><b>Parry:</b> aperte para trás bem na hora do golpe: nenhum dano e quem atacou fica atordoado.</p>
+                        <p><b>Especial:</b> gasta meia barra de energia e fura boa parte da defesa. &nbsp;<kbd>Esc</kbd> pausa</p>
+                    </div>
+                </div>
+                <div class="fp-menu linha">
+                    <button class="fp-botao pequeno" id="fpControlesVoltar"><i class="fas fa-arrow-left"></i> Voltar</button>
+                </div>
+            </div>
+
+            <!-- fim de partida -->
+            <div class="fp-tela" id="fpFim">
+                <p class="fp-fim-sub">Vitória de</p>
+                <h2 class="fp-vencedor" id="fpVencedor" translate="no"></h2>
+                <p class="fp-placar" id="fpPlacar"></p>
+                <div class="fp-menu">
+                    <button class="fp-botao" id="fpRevanche"><i class="fas fa-rotate-right"></i> Revanche</button>
+                    <button class="fp-botao" id="fpTrocar"><i class="fas fa-users"></i> Trocar lutadores</button>
+                    <button class="fp-botao" id="fpMenu"><i class="fas fa-house"></i> Menu inicial</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="fp-barra">
+            <button class="fp-barra-botao" id="fpBarraControles"><i class="fas fa-keyboard"></i> Controles</button>
+            <span><kbd>Esc</kbd> pausa</span>
+        </div>
+    </main>
+
+    <footer class="game-footer">
+        <div class="footer-content">
+            <p>© 2026 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
+            <p>Projeto acadêmico sem fins lucrativos</p>
+            <p class="footer-note">Personagens: pacotes Martial Hero, Martial Hero 2, Martial Hero 3, Huntress, Fantasy Warrior, Medieval King Pack 2, Hero Knight 2 e Evil Wizard 2, de LuizMelo (licença CC0).</p>
+        </div>
+    </footer>
+</body>
+</html>
