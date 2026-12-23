@@ -11,6 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Patrick+Hand&family=Nunito:wght@600;800;900&display=swap">
     <link rel="stylesheet" href="Css/header.css">
+    <script src="Js/cabecalho.js" defer></script>
     <link rel="stylesheet" href="Css/footer.css">
     <link rel="stylesheet" href="Css/StylesStop/style.css">
     <script src="Js/JsGeoChute/firebase-config.js"></script>
@@ -74,7 +75,7 @@
                 </div>
 
                 <h3 class="cartao-sub">Jogadores (<span id="salaQtd">0</span>)</h3>
-                <ul class="jogadores" id="salaJogadores"></ul>
+                <ul class="jogadores" id="salaJogadores" translate="no"></ul>
 
                 <h3 class="cartao-sub">Categorias <small id="catQtd"></small></h3>
                 <div class="chips" id="salaCategorias"></div>
@@ -119,7 +120,7 @@
                 </div>
                 <div class="letra-box">
                     <small>Letra</small>
-                    <b class="letra" id="letra">?</b>
+                    <b class="letra" id="letra" translate="no">?</b>
                 </div>
                 <div class="placar-info">
                     <small>Tempo</small>
@@ -147,7 +148,7 @@
                     <h2 id="votoCatNome" aria-live="polite">Nome</h2>
                 </div>
                 <div class="voto-pontos" id="votoPontos"></div>
-                <ul class="voto-lista" id="votoLista"></ul>
+                <ul class="voto-lista" id="votoLista" translate="no"></ul>
                 <p class="nota">Todo mundo vota a <b>mesma categoria</b> junto. Clique em <b>❌</b> nas respostas que não valem (anula se a <b>maioria</b> dos outros votar contra) e em <b>Pronto</b> para ir à próxima.</p>
                 <p class="sala-status" id="votoStatus"></p>
                 <div class="sala-acoes">
@@ -164,7 +165,7 @@
                 <h2 class="resultado-titulo" id="resTitulo">Rodada 1</h2>
                 <p class="faixa" id="resFaixa"></p>
                 <div class="tabela-wrapper">
-                    <table class="tabela-res" id="resTabela"></table>
+                    <table class="tabela-res" id="resTabela" translate="no"></table>
                 </div>
                 <p class="sala-status" id="resStatus"></p>
                 <div class="sala-acoes">
@@ -178,13 +179,13 @@
         <section class="tela escondido" id="tela-final">
             <div class="cartao resultado">
                 <h2 class="resultado-titulo">Fim de jogo!</h2>
-                <p class="campeao" id="finalCampeao"></p>
+                <p class="campeao" id="finalCampeao" translate="no"></p>
                 <div class="tabela-wrapper">
                     <table class="tabela-final">
                         <thead>
                             <tr><th>#</th><th>Jogador</th><th title="Respostas únicas (10 pontos)">Únicas</th><th title="Vezes que apertou STOP">STOPs</th><th>Pontos</th></tr>
                         </thead>
-                        <tbody id="finalLinhas"></tbody>
+                        <tbody id="finalLinhas" translate="no"></tbody>
                     </table>
                 </div>
                 <p class="sala-status" id="finalStatus"></p>
@@ -199,10 +200,10 @@
     <!-- Sorteio da letra antes de cada rodada -->
     <div class="sorteio escondido" id="sorteio">
         <small>A letra é…</small>
-        <b id="sorteioLetra">A</b>
+        <b id="sorteioLetra" translate="no">A</b>
     </div>
     <!-- "STOP!" gigante quando alguém aperta -->
-    <div class="stop-flash escondido" id="stopFlash"><img src="Img/ImagemStop/placaStop.png" alt="STOP!"><small id="stopQuem"></small></div>
+    <div class="stop-flash escondido" id="stopFlash"><img src="Img/ImagemStop/placaStop.png" alt="STOP!"><small id="stopQuem" translate="no"></small></div>
     <div class="toast" id="toast"></div>
 
     <!-- Confirmação no estilo do jogo -->

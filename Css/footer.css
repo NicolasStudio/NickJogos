@@ -1,14 +1,24 @@
+/* =============================================================
+   Rodapé do NickJogos: escuro e neutro como o cabeçalho, igual em todas as
+   páginas (a fonte é travada aqui). Os textos ficam no HTML de cada página.
+   ============================================================= */
 .game-footer {
-    background: rgba(0, 0, 0, 0.7);
-    color: #ecf0f1;
-    padding: 20px 0;
-    text-align: center;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    border-top: 3px solid #4ecdc4;
-    box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.2);
     position: relative;
     z-index: 0;
     margin-top: 5%;
+    padding: 22px 0;
+    text-align: center;
+    color: #c9ccd6;
+    background: #0f1117;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.game-footer,
+.game-footer :where(p, span, a, div) {
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+    letter-spacing: normal;
+    text-transform: none;
+    text-shadow: none;
 }
 
 .footer-content {
@@ -18,37 +28,24 @@
 }
 
 .game-footer p {
-    margin: 8px 0;
-    font-size: 14px;
-    letter-spacing: 0.5px;
+    margin: 4px 0;
+    font-size: 0.85rem;
     line-height: 1.5;
+    font-weight: 400;
+    color: #8f95a8;
 }
 
-.game-footer p:first-child {
+/* © e autor: na cor turquesa da lupa e do globo do cabeçalho */
+.game-footer p:first-of-type {
     font-weight: 600;
-    color: #ff6b6b;
-    font-size: 15px;
+    color: #4ecdc4;
 }
 
 .footer-note {
+    margin-top: 10px !important;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
     font-size: 12px !important;
-    color: #95a5a6 !important;
     font-style: italic;
-    margin-top: 15px !important;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    padding-top: 10px !important;
-}
-
-/* Efeito de brilho sutil */
-.game-footer::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, 
-        transparent, 
-        rgba(52, 152, 219, 0.5), 
-        transparent);
+    color: #6f7588 !important;
 }
