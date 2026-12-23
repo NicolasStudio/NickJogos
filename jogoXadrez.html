@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Nicolas de Almeida Sousa">
+    <title>NickJogos - Rei de Ouro</title>
+    <link rel="icon" type="image/png" href="Img/ImagemXadrez/icone-aba.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Nunito:wght@600;800;900&display=swap">
+    <link rel="stylesheet" href="Css/header.css">
+    <link rel="stylesheet" href="Css/footer.css">
+    <link rel="stylesheet" href="Css/StylesXadrez/style.css">
+    <script src="Js/JsGeoChute/firebase-config.js"></script>
+    <script src="Js/JsXadrez/motor.js" defer></script>
+    <script src="Js/JsXadrez/estilos.js" defer></script>
+    <script src="Js/JsXadrez/xadrez.js" defer></script>
+    <script src="Js/JsXadrez/multi.js" defer></script>
+    <script src="Js/JsXadrez/multijogo.js" defer></script>
+    <script src="Js/JsXadrez/online.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <nav class="navbar">
+                <a href="index.html" class="logo">
+                    <i class="fas fa-gamepad"></i>
+                    NickJogos
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="topo">
+            <img class="logo-jogo" src="Img/ImagemXadrez/icone.png" alt="">
+            <h1 class="titulo">Rei <span>de Ouro</span></h1>
+            <div class="bolsa" title="Seu ouro"><span class="moeda">🪙</span> <b id="ouro">0</b></div>
+        </div>
+
+        <!-- ===== MENU (fichário: computador | online) ===== -->
+        <section class="tela" id="tela-menu">
+            <div class="cartao fichario">
+                <div class="fichas" id="fichas">
+                    <button class="ficha on" data-aba="pve"><i class="fas fa-robot"></i> Computador</button>
+                    <button class="ficha" data-aba="online" id="abaOnline"><i class="fas fa-globe"></i> Online</button>
+                </div>
+
+                <div class="folha" id="folha-pve">
+                    <div class="niveis" id="niveis"></div>
+                    <div class="grupos">
+                        <div>
+                            <h3 class="rotulo">Você joga de</h3>
+                            <div class="cores" id="cores">
+                                <button class="opcao on" data-cor="w" title="Brancas"><span class="bolinha branca"></span> Brancas</button>
+                                <button class="opcao" data-cor="b" title="Pretas"><span class="bolinha preta"></span> Pretas</button>
+                                <button class="opcao" data-cor="?" title="Sorteio"><i class="fas fa-shuffle"></i></button>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 class="rotulo"><i class="fas fa-stopwatch"></i> Tempo</h3>
+                            <div class="cores" id="tempos"></div>
+                        </div>
+                    </div>
+                    <div class="acoes">
+                        <button class="botao grande" id="btnJogar"><i class="fas fa-chess-knight"></i> Jogar</button>
+                        <button class="botao sec escondido" id="btnContinuar"><i class="fas fa-play"></i> Continuar</button>
+                    </div>
+                    <p class="dica"><span class="moeda-p">🪙</span> Cada peça capturada vale ouro.</p>
+                </div>
+
+                <div class="folha escondido" id="folha-online">
+                    <h3 class="rotulo">Seu nome</h3>
+                    <input class="campo" id="mpNome" maxlength="16" placeholder="Como quer ser chamado?" autocomplete="off">
+                    <h3 class="rotulo">Jogadores</h3>
+                    <div class="modos" id="modos"></div>
+                    <div class="modo-painel" id="modoPainel"></div>
+                </div>
+            </div>
+
+            <div class="cartao lado">
+                <div class="mini-tabuleiro" id="previaMenu"></div>
+                <button class="botao ouro" id="btnLoja"><i class="fas fa-store"></i> Loja</button>
+                <table class="placar" id="placar"></table>
+            </div>
+        </section>
+
+        <!-- ===== SALA (espera) ===== -->
+        <section class="tela escondido" id="tela-sala">
+            <div class="cartao sala">
+                <h2 class="cartao-titulo"><i class="fas fa-door-open"></i> Sala <span class="selo" id="salaModo"></span></h2>
+                <div class="codigo-sala">
+                    <div><span>Código da sala</span><b id="salaCodigo">-----</b></div>
+                    <button class="botao sec" id="btnConvite"><i class="fas fa-link"></i> Copiar convite</button>
+                </div>
+                <h3 class="rotulo">Jogadores</h3>
+                <div class="vagas" id="salaJogadores"></div>
+                <div id="salaCorBox">
+                <h3 class="rotulo">O host joga de</h3>
+                <div class="cores" id="salaCores">
+                    <button class="opcao" data-cor="w"><span class="bolinha branca"></span> Brancas</button>
+                    <button class="opcao" data-cor="b"><span class="bolinha preta"></span> Pretas</button>
+                    <button class="opcao" data-cor="?"><i class="fas fa-shuffle"></i> Sorteio</button>
+                </div>
+                </div>
+                <h3 class="rotulo">Tempo de cada jogador</h3>
+                <div class="cores" id="salaTempos"></div>
+                <p class="dica" id="salaAviso"></p>
+                <div class="acoes">
+                    <button class="botao" id="btnComecar"><i class="fas fa-chess-knight"></i> Começar</button>
+                    <button class="botao sec" id="btnSairSala"><i class="fas fa-right-from-bracket"></i> Sair da sala</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== PARTIDA ===== -->
+        <section class="tela escondido" id="tela-jogo">
+            <div class="mesa">
+                <div class="jogador" id="jogadorCima">
+                    <span class="avatar" id="avatarCima"><i class="fas fa-robot"></i></span>
+                    <div><b id="nomeCima">Computador</b><div class="capturas" id="capturasCima"></div></div>
+                    <div class="relogio escondido" id="relogioCima">10:00</div>
+                </div>
+                <div class="moldura" id="moldura">
+                    <div class="tabuleiro" id="tabuleiro"></div>
+                </div>
+                <div class="jogador" id="jogadorBaixo">
+                    <span class="avatar voce"><i class="fas fa-user"></i></span>
+                    <div><b>Você</b><div class="capturas" id="capturasBaixo"></div></div>
+                    <div class="relogio escondido" id="relogioBaixo">10:00</div>
+                </div>
+            </div>
+            <aside class="painel">
+                <div class="status" id="status">Sua vez</div>
+                <div class="lances" id="lances"></div>
+                <div class="painel-botoes">
+                    <button class="botao sec" id="btnVirar" title="Virar o tabuleiro"><i class="fas fa-rotate"></i> Virar</button>
+                    <button class="botao sec escondido" id="btnEmpate" title="Propor empate"><i class="fas fa-handshake"></i> Empate</button>
+                    <button class="botao sec" id="btnDesistir"><i class="fas fa-flag"></i> Desistir</button>
+                    <button class="botao sec" id="btnMenu"><i class="fas fa-house"></i> Menu</button>
+                </div>
+            </aside>
+        </section>
+
+        <!-- ===== PARTIDA DE 4 JOGADORES ===== -->
+        <section class="tela escondido" id="tela-mjogo">
+            <div class="mesa-multi">
+                <div class="m-tabuleiro" id="mTabuleiro"></div>
+            </div>
+            <aside class="painel">
+                <div class="status" id="mStatus">Sua vez</div>
+                <div class="m-jogadores" id="mJogadores"></div>
+                <div class="m-feed" id="mFeed"></div>
+                <div class="painel-botoes">
+                    <button class="botao sec" id="mDesistir"><i class="fas fa-flag"></i> Desistir</button>
+                    <button class="botao sec" id="mSair"><i class="fas fa-house"></i> Sair</button>
+                </div>
+            </aside>
+        </section>
+
+        <!-- ===== LOJA ===== -->
+        <section class="tela escondido" id="tela-loja">
+            <div class="cartao loja">
+                <div class="loja-topo">
+                    <h2 class="cartao-titulo"><i class="fas fa-store"></i> Loja</h2>
+                    <div class="abas" id="abas">
+                        <button class="opcao on" data-aba="tabuleiros"><i class="fas fa-chess-board"></i> Tabuleiros</button>
+                        <button class="opcao" data-aba="pecas"><i class="fas fa-chess-queen"></i> Peças</button>
+                    </div>
+                    <button class="botao sec" id="btnVoltarLoja"><i class="fas fa-arrow-left"></i> Voltar</button>
+                </div>
+                <div class="loja-itens" id="lojaItens"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- escolha da promoção -->
+    <div class="modal escondido" id="promocao">
+        <div class="modal-caixa">
+            <h3>Promover para</h3>
+            <div class="promo-opcoes" id="promoOpcoes"></div>
+        </div>
+    </div>
+
+    <!-- avisos, confirmação e fim de partida -->
+    <div class="modal escondido" id="modal">
+        <div class="modal-caixa">
+            <h3 id="modalTitulo"></h3>
+            <div id="modalTexto"></div>
+            <div class="modal-botoes">
+                <button class="botao sec" id="modalCancelar"></button>
+                <button class="botao" id="modalOk"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- loja: item de perto -->
+    <div class="modal escondido" id="zoom">
+        <div class="modal-caixa zoom-caixa">
+            <button class="fechar" id="zoomFechar" title="Fechar"><i class="fas fa-xmark"></i></button>
+            <h3 id="zoomTitulo"></h3>
+            <div id="zoomPrevia"></div>
+            <div class="modal-botoes" id="zoomBotoes"></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <footer class="game-footer">
+        <div class="footer-content">
+            <p>© 2026 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
+            <p>Projeto acadêmico sem fins lucrativos</p>
+        </div>
+    </footer>
+</body>
+</html>

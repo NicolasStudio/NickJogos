@@ -1,0 +1,403 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --fundo: #14161f;
+  --fundo2: #1d2130;
+  --cartao: #232838;
+  --borda: #343b52;
+  --texto: #eef0f7;
+  --suave: #9aa3bd;
+  --ouro: #f2c14e;
+  --ouro-escuro: #b8861a;
+  --verde: #4caf72;
+  --vermelho: #e0525b;
+  --titulo: "Cinzel", Georgia, serif;
+  --lado: min(92vw, 600px, calc(100vh - 230px));
+}
+
+html { background: var(--fundo); }
+
+body {
+  font-family: "Nunito", "Segoe UI", sans-serif;
+  color: var(--texto);
+  min-height: 100vh;
+  background: radial-gradient(ellipse at top, #2a2f45 0%, var(--fundo) 60%) fixed;
+  display: flex;
+  flex-direction: column;
+}
+body > main { flex: 1 0 auto; width: 100%; }
+.game-footer { flex-shrink: 0; }
+.escondido { display: none !important; }
+
+main.container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 22px 16px 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ---------- topo ---------- */
+.topo { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; width: 100%; }
+.titulo {
+  font-family: var(--titulo); font-weight: 900; font-size: clamp(1.7rem, 5vw, 2.5rem); letter-spacing: 2px; white-space: nowrap;
+  color: var(--texto); text-shadow: 0 3px 0 #000;
+}
+.titulo span {
+  background: linear-gradient(180deg, #fff1a8, var(--ouro) 45%, var(--ouro-escuro));
+  -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none;
+  filter: drop-shadow(0 3px 0 #000);
+}
+.bolsa {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: linear-gradient(180deg, #3a3220, #241f14); border: 2px solid var(--ouro-escuro);
+  padding: 6px 18px; border-radius: 999px; font-size: 1.2rem; box-shadow: 0 0 18px rgba(242, 193, 78, 0.18);
+}
+.bolsa b { color: var(--ouro); min-width: 2ch; }
+/* logo: a imagem original é 3:2; a caixa quadrada mostra só o centro (a moldura dourada) */
+.logo-jogo { width: 64px; height: 64px; object-fit: cover; object-position: center; border-radius: 14px; filter: drop-shadow(0 4px 10px rgba(242, 193, 78, 0.35)); margin-right: -6px; }
+body.jogando .logo-jogo { width: 42px; height: 42px; border-radius: 10px; }
+.bolsa.ganhou { animation: brilhar 0.9s ease; }
+@keyframes brilhar { 30% { transform: scale(1.18); box-shadow: 0 0 34px rgba(242, 193, 78, 0.6); } }
+.moeda { font-size: 1.3rem; }
+
+/* durante a partida o topo fica numa linha só, para o tabuleiro caber inteiro na tela */
+body.jogando main.container { padding-top: 12px; }
+body.jogando .topo { margin-bottom: 12px; }
+body.jogando .titulo { font-size: 1.7rem; white-space: nowrap; }
+body.jogando { --lado: min(92vw, 640px, calc(100vh - 290px)); }
+
+.tela { width: 100%; display: flex; gap: 20px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+
+/* ---------- cartões ---------- */
+.cartao {
+  background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px;
+  padding: 22px; width: 100%; max-width: 560px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+}
+.cartao.lado { max-width: 290px; display: flex; flex-direction: column; gap: 12px; padding: 18px; }
+
+/* ---------- menu: fichário (Computador | Online) ---------- */
+.cartao.fichario { padding: 0; overflow: hidden; }
+.fichas { display: grid; grid-template-columns: 1fr 1fr; background: var(--fundo); }
+.ficha {
+  font: inherit; font-family: var(--titulo); font-weight: 700; font-size: 1.05rem; color: var(--suave); cursor: pointer;
+  background: #191c28; border: none; border-bottom: 1px solid var(--borda); padding: 15px 10px; transition: 0.15s;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.ficha + .ficha { border-left: 1px solid var(--borda); }
+.ficha:hover { color: var(--texto); }
+.ficha.on { background: var(--cartao); color: var(--ouro); border-bottom-color: transparent; box-shadow: inset 0 3px 0 var(--ouro); }
+.folha { padding: 20px 22px 22px; }
+.folha > .rotulo:first-child { margin-top: 0; }
+.grupos { display: flex; flex-direction: column; }
+.botao.grande { font-size: 1.1rem; padding: 13px 34px; }
+.botao small { font-weight: 700; opacity: 0.75; }
+.dica .moeda-p { font-size: 1rem; }
+.cartao-titulo { font-family: var(--titulo); font-size: 1.35rem; margin-bottom: 8px; }
+.cartao-titulo i { color: var(--ouro); margin-right: 6px; }
+.cartao-texto { color: var(--suave); margin-bottom: 14px; }
+.rotulo { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--suave); margin: 16px 0 8px; }
+.dica { margin-top: 16px; font-size: 0.85rem; color: var(--suave); }
+
+.niveis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nivel {
+  text-align: left; background: var(--fundo2); border: 2px solid var(--borda); border-radius: 12px;
+  padding: 10px 14px; color: var(--texto); cursor: pointer; font: inherit; transition: 0.15s;
+  display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px;
+}
+.nivel:hover { border-color: var(--suave); }
+.nivel.on { border-color: var(--ouro); box-shadow: 0 0 0 3px rgba(242, 193, 78, 0.18); }
+.nivel b { font-size: 1.1rem; display: block; }
+.nivel small { color: var(--suave); display: block; grid-column: 1; }
+.nivel .premio { color: var(--ouro); font-weight: 900; font-size: 1rem; grid-column: 2; grid-row: 1 / span 2; white-space: nowrap; }
+.nivel .premio i { font-style: normal; color: var(--suave); font-size: 0.8rem; }
+
+.cores, .abas { display: flex; gap: 8px; flex-wrap: wrap; }
+.opcao {
+  font: inherit; font-weight: 800; background: var(--fundo2); color: var(--texto); border: 2px solid var(--borda);
+  padding: 8px 14px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.opcao.on { border-color: var(--ouro); color: var(--ouro); }
+.bolinha { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #000; }
+.bolinha.branca { background: #f7f2e6; } .bolinha.preta { background: #33302d; border-color: #888; }
+
+.acoes { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.botao {
+  font: inherit; font-weight: 900; border: none; border-radius: 12px; padding: 12px 20px; cursor: pointer;
+  background: linear-gradient(180deg, #ffd978, var(--ouro) 50%, var(--ouro-escuro)); color: #2a1d02;
+  box-shadow: 0 4px 0 #6b4a08; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: 0.1s;
+}
+.botao:active { transform: translateY(3px); box-shadow: 0 1px 0 #6b4a08; }
+.botao:disabled { filter: grayscale(0.8) brightness(0.7); cursor: not-allowed; transform: none; }
+.botao.sec { background: var(--fundo2); color: var(--texto); border: 2px solid var(--borda); box-shadow: 0 4px 0 #0b0c12; }
+.botao.ouro { width: 100%; }
+
+.placar { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.placar th, .placar td { padding: 6px 4px; text-align: center; border-bottom: 1px solid var(--borda); }
+.placar th:first-child, .placar td:first-child { text-align: left; }
+.placar th { color: var(--suave); font-size: 0.75rem; text-transform: uppercase; }
+.placar .total { text-align: center !important; color: var(--suave); border: none; font-size: 0.85rem; }
+.placar .total b { color: var(--ouro); }
+
+/* ---------- tabuleiro ---------- */
+.mesa { display: flex; flex-direction: column; gap: 10px; }
+.jogador { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+.avatar {
+  width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--fundo2); border: 1px solid var(--borda); color: var(--suave);
+}
+.avatar.voce { color: var(--ouro); }
+.jogador.vez .avatar { border-color: var(--ouro); box-shadow: 0 0 12px rgba(242, 193, 78, 0.45); }
+.capturas { display: flex; align-items: center; min-height: 20px; font-size: 0.8rem; color: var(--suave); font-weight: 800; }
+.capturas .peca-svg { width: 20px; height: 20px; margin-right: -6px; }
+.capturas .vantagem { margin-left: 12px; }
+.relogio {
+  margin-left: auto; font-family: "Nunito", monospace; font-variant-numeric: tabular-nums; font-weight: 900; font-size: 1.35rem;
+  min-width: 96px; text-align: center; padding: 6px 14px; border-radius: 10px;
+  background: var(--fundo2); border: 2px solid var(--borda); color: var(--suave); transition: 0.15s;
+}
+.relogio.ativo { background: #f4f1e8; color: #1b1b22; border-color: var(--ouro); box-shadow: 0 0 14px rgba(242, 193, 78, 0.35); }
+.relogio.baixo { color: var(--vermelho); }
+.relogio.ativo.baixo { background: #ffe3e3; color: #b3141f; border-color: var(--vermelho); animation: pulsar 1s ease infinite; }
+@keyframes pulsar { 50% { box-shadow: 0 0 18px rgba(224, 82, 91, 0.7); } }
+
+.moldura {
+  --clara: #efd9b4; --escura: #b58863; --moldura: #5c3a1e;
+  padding: 12px; border-radius: 10px;
+  /* cada metade da moldura tem a cor do tabuleiro de quem joga daquele lado */
+  background: linear-gradient(to bottom, var(--moldura-cima, var(--moldura)) 50%, var(--moldura-baixo, var(--moldura)) 50%);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(255, 255, 255, 0.08);
+}
+.tabuleiro {
+  width: var(--lado); height: var(--lado); display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  border-radius: 4px; overflow: hidden; user-select: none; touch-action: none; position: relative;
+}
+.casa { position: relative; background: var(--escura); }
+/* metade do tabuleiro: "eu" = as 4 fileiras do seu lado, "ele" = as do adversário */
+.casa.eu { --clara: var(--eu-clara); --escura: var(--eu-escura); }
+.casa.ele { --clara: var(--ele-clara); --escura: var(--ele-escura); }
+.casa.clara { background: var(--clara); }
+.casa .peca { position: absolute; inset: 4%; z-index: 2; cursor: grab; transition: transform 0.18s ease; }
+.casa .peca .peca-svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35)); }
+.casa .coord { position: absolute; font-size: 0.68rem; font-weight: 900; opacity: 0.75; pointer-events: none; z-index: 1; }
+.casa .coord.col { right: 4px; bottom: 2px; }
+.casa .coord.lin { left: 4px; top: 2px; }
+.casa.clara .coord { color: var(--escura); } .casa:not(.clara) .coord { color: var(--clara); }
+.casa.ultimo::before { content: ""; position: absolute; inset: 0; background: rgba(255, 214, 64, 0.38); }
+.casa.sel::before { content: ""; position: absolute; inset: 0; background: rgba(255, 214, 64, 0.6); }
+.casa.alvo::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; transform: translate(-50%, -50%);
+  border-radius: 50%; background: rgba(0, 0, 0, 0.25); z-index: 3; pointer-events: none;
+}
+.casa.alvo.captura::after { width: 88%; height: 88%; background: none; border: 5px solid rgba(0, 0, 0, 0.28); }
+.casa.xeque { background-image: radial-gradient(circle, rgba(255, 40, 40, 0.95) 0%, rgba(255, 40, 40, 0.45) 45%, transparent 72%); }
+.fantasma { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -50%) scale(1.12); }
+.fantasma .peca-svg { width: 100%; height: 100%; filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.45)); }
+.casa .peca.arrastando { opacity: 0.25; }
+
+/* efeitos dos tabuleiros especiais (por casa, para valer só na metade de quem usa) */
+.casa.fx-ondas:not(.clara) { background-image: repeating-radial-gradient(circle at 30% 120%, rgba(255, 255, 255, 0.07) 0 6px, transparent 6px 14px); }
+.casa.fx-marmore { background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 40%, rgba(0, 0, 0, 0.08) 60%, transparent 80%),
+  radial-gradient(ellipse at 20% 30%, rgba(0, 0, 0, 0.07), transparent 50%); }
+.moldura.neon { box-shadow: 0 0 24px rgba(63, 242, 255, 0.35), 0 0 60px rgba(255, 79, 224, 0.25), inset 0 0 0 2px #3ff2ff; }
+.casa.fx-neon { box-shadow: inset 0 0 0 1px rgba(63, 242, 255, 0.16); }
+.casa.fx-neon .coord { color: #3ff2ff; }
+.casa.fx-real:not(.clara) { background-image: radial-gradient(circle at 50% 50%, rgba(242, 193, 78, 0.12), transparent 70%); }
+
+/* ---------- painel da partida ---------- */
+.painel {
+  width: 300px; max-width: 100%; background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px;
+  padding: 16px; display: flex; flex-direction: column; gap: 12px; align-self: stretch; max-height: calc(var(--lado) + 140px);
+}
+.status { font-weight: 900; font-size: 1.05rem; padding: 10px 12px; background: var(--fundo2); border-radius: 10px; text-align: center; }
+.status.pensando { color: var(--suave); }
+.status.pensando::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: pontos 1.2s steps(4) infinite; }
+@keyframes pontos { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+.status.xeque { color: var(--vermelho); }
+.lances {
+  flex: 1; overflow-y: auto; background: var(--fundo2); border-radius: 10px; padding: 8px;
+  display: grid; grid-template-columns: 2.4em 1fr 1fr; align-content: start; gap: 2px 6px; font-size: 0.92rem; min-height: 120px;
+}
+.lances .n { color: var(--suave); }
+.lances .l { padding: 2px 6px; border-radius: 6px; }
+.lances .l.atual { background: rgba(242, 193, 78, 0.2); color: var(--ouro); }
+.painel-botoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; }
+.painel-botoes .botao { padding: 10px 6px; font-size: 0.85rem; }
+.painel-botoes:has(#btnEmpate:not(.escondido)) { grid-template-columns: 1fr 1fr; }
+
+/* ---------- mini tabuleiros (prévias) ---------- */
+.mini-tabuleiro { border-radius: 8px; padding: 6px; background: linear-gradient(to bottom, var(--moldura-cima, var(--moldura)) 50%, var(--moldura-baixo, var(--moldura)) 50%); }
+.mini-tabuleiro .grade { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 3px; overflow: hidden; }
+.mini-tabuleiro .casa .peca { inset: 6%; cursor: default; }
+
+/* ---------- loja ---------- */
+.cartao.loja { max-width: 1180px; }
+.loja-topo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.loja-topo .cartao-titulo { margin: 0; }
+.loja-topo .abas { flex: 1; }
+.loja-topo > .botao:last-child { margin-left: auto; }
+.loja-itens { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 12px; padding-top: 8px; }
+.item {
+  --r: var(--borda);
+  position: relative; background: var(--fundo2); border: 2px solid var(--borda); border-radius: 14px; padding: 10px;
+  display: flex; flex-direction: column; gap: 8px; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+.item:hover { transform: translateY(-3px); border-color: var(--r); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--r); }
+.item.usando { border-color: var(--ouro); box-shadow: 0 0 0 3px rgba(242, 193, 78, 0.18); }
+.item h4 { font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item .botao { padding: 7px; font-size: 0.85rem; }
+.item .mini-tabuleiro { padding: 4px; }
+.raridade {
+  font-size: 0.62rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.8px; padding: 2px 8px; border-radius: 999px;
+  background: var(--fundo); color: var(--r, var(--suave)); border: 1px solid var(--r, var(--borda)); width: fit-content; font-family: "Nunito", sans-serif;
+}
+.item .raridade { position: absolute; top: -9px; left: 10px; z-index: 2; }
+.r-gratis { --r: #7c859e; } .r-comum { --r: #9aa3bd; } .r-raro { --r: #4ea3ff; } .r-epico { --r: #b56dff; }
+.r-lendario { --r: #f2c14e; }
+.item.r-lendario { background: linear-gradient(160deg, #2e2817, var(--fundo2) 55%); }
+.item.r-lendario .raridade { background: linear-gradient(180deg, #ffd978, var(--ouro)); color: #2a1d02; }
+.zoom-caixa { width: min(520px, 100%); position: relative; }
+.zoom-caixa h3 { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.zoom-caixa .raridade { font-size: 0.7rem; }
+.zoom-tab { width: min(420px, 100%, calc(100vh - 260px)); margin: 6px auto 0; padding: 8px; }
+.zoom-pecas { background: var(--fundo2); border-radius: 14px; padding: 12px; display: grid; gap: 6px; }
+.zoom-fila { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.zoom-fila > div { aspect-ratio: 1; display: grid; place-items: center; }
+.zoom-fila .peca-svg { width: 100%; height: 100%; }
+.zoom-fila:first-child { background: rgba(255, 255, 255, 0.06); border-radius: 10px; }
+.fechar {
+  position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 10px; cursor: pointer;
+  background: var(--fundo2); border: 1px solid var(--borda); color: var(--suave); font-size: 1rem;
+}
+.fechar:hover { color: var(--texto); }
+
+/* ---------- modais ---------- */
+.modal { position: fixed; inset: 0; background: rgba(5, 6, 12, 0.72); display: grid; place-items: center; z-index: 100; padding: 16px; }
+.modal-caixa {
+  background: var(--cartao); border: 1px solid var(--borda); border-radius: 18px; padding: 24px;
+  width: min(420px, 100%); text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); animation: surgir 0.25s ease;
+}
+@keyframes surgir { from { transform: scale(0.85); opacity: 0; } }
+.modal-caixa h3 { font-family: var(--titulo); font-size: 1.5rem; margin-bottom: 10px; }
+#modalTexto { color: var(--suave); }
+#modalTexto .ganhos { margin: 14px auto 0; text-align: left; max-width: 260px; }
+#modalTexto .ganhos div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--borda); }
+#modalTexto .ganhos .total { color: var(--ouro); font-weight: 900; font-size: 1.1rem; border: none; }
+.modal-botoes { display: flex; gap: 10px; justify-content: center; margin-top: 20px; }
+.promo-opcoes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
+.promo-opcoes button { background: var(--fundo2); border: 2px solid var(--borda); border-radius: 12px; padding: 8px; cursor: pointer; aspect-ratio: 1; }
+.promo-opcoes button:hover { border-color: var(--ouro); }
+.promo-opcoes .peca-svg { width: 100%; height: 100%; }
+
+@media (max-width: 900px) {
+  .painel { width: var(--lado); max-height: none; }
+  .lances { max-height: 180px; }
+}
+@media (max-width: 520px) {
+  body.jogando .titulo { font-size: 1.25rem; letter-spacing: 1px; }
+  body.jogando .bolsa { font-size: 1rem; padding: 4px 14px; }
+  .topo { gap: 12px; }
+  .titulo { font-size: 1.55rem; letter-spacing: 1px; }
+  .logo-jogo { width: 44px; height: 44px; border-radius: 10px; }
+  .bolsa { font-size: 1rem; padding: 4px 14px; }
+  .nivel { grid-template-columns: 1fr; padding: 9px 11px; }
+  .nivel .premio { grid-column: 1; grid-row: auto; margin-top: 4px; font-size: 0.9rem; }
+  .folha { padding: 16px; }
+  .ficha { font-size: 0.95rem; padding: 13px 6px; gap: 7px; }
+  .opcao { padding: 7px 11px; }
+  #tempos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  #tempos .opcao { justify-content: center; padding: 7px 2px; font-size: 0.9rem; }
+  .linha-codigo { display: grid; grid-template-columns: 1fr auto; }
+  .linha-codigo > .botao:first-child { grid-column: 1 / -1; width: 100%; }
+  .linha-codigo .ou { display: none; }
+  .campo.codigo { max-width: none; }
+  .loja-itens { grid-template-columns: repeat(2, 1fr); }
+  .moldura { padding: 6px; }
+}
+
+/* ---------- multiplayer ---------- */
+.cartao.multi, .cartao.sala { max-width: 720px; }
+.campo {
+  width: 100%; font: inherit; font-weight: 800; font-size: 1.05rem; color: var(--texto);
+  background: var(--fundo2); border: 2px solid var(--borda); border-radius: 12px; padding: 11px 14px; outline: none;
+}
+.campo:focus { border-color: var(--ouro); }
+.campo.codigo { text-transform: uppercase; letter-spacing: 6px; text-align: center; max-width: 190px; }
+.modos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.modo {
+  position: relative; text-align: left; background: var(--fundo2); border: 2px solid var(--borda); border-radius: 14px;
+  padding: 10px 14px; color: var(--texto); cursor: pointer; font: inherit; transition: 0.15s;
+}
+.modo:hover { border-color: var(--suave); }
+.modo.on { border-color: var(--ouro); box-shadow: 0 0 0 3px rgba(242, 193, 78, 0.18); }
+.modo b { font-family: var(--titulo); font-size: 1.05rem; display: block; color: var(--ouro); }
+.modo small { color: var(--suave); display: block; margin-top: 2px; font-weight: 700; }
+.modo .tag {
+  position: absolute; top: -9px; right: 10px; font-size: 0.65rem; font-weight: 900; text-transform: uppercase;
+  background: #3b3350; color: #c9b8ff; padding: 3px 8px; border-radius: 999px; letter-spacing: 0.5px;
+}
+.modo-painel { margin-top: 16px; }
+.linha-codigo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.linha-codigo .ou { color: var(--suave); font-weight: 800; margin: 0 6px; }
+.selo { font-family: "Nunito", sans-serif; font-size: 0.85rem; background: var(--fundo2); border: 1px solid var(--borda); color: var(--ouro); padding: 2px 10px; border-radius: 999px; vertical-align: middle; }
+.codigo-sala {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  background: var(--fundo2); border: 1px solid var(--borda); border-radius: 14px; padding: 14px 18px; margin-top: 8px;
+}
+.codigo-sala span { display: block; color: var(--suave); font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+.codigo-sala b { font-family: var(--titulo); font-size: 2rem; letter-spacing: 8px; color: var(--ouro); }
+.vagas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vaga { display: flex; align-items: center; gap: 10px; background: var(--fundo2); border: 1px solid var(--borda); border-radius: 12px; padding: 10px 12px; font-weight: 800; min-width: 0; }
+.vaga .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vaga.vazia { color: var(--suave); border-style: dashed; font-weight: 700; }
+.vaga .coroa { color: var(--ouro); margin-left: auto; font-size: 0.8rem; }
+.cores.travado .opcao { cursor: default; opacity: 0.75; }
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); z-index: 80; max-width: 90vw;
+  background: #2c2540; border: 1px solid var(--ouro-escuro); color: var(--texto); font-weight: 800;
+  padding: 12px 20px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); transition: transform 0.25s ease, opacity 0.25s; text-align: center;
+  opacity: 0; visibility: hidden;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
+@media (max-width: 600px) {
+  .vagas { grid-template-columns: 1fr; }
+}
+
+/* ---------- partida de 3 e 4 jogadores ---------- */
+.mesa-multi { display: flex; justify-content: center; }
+.m-tabuleiro { width: min(94vw, 720px, calc(100vh - 150px)); aspect-ratio: 1; }
+.m-svg { width: 100%; height: 100%; display: block; user-select: none; }
+.m-moldura { fill: #2a2118; stroke: #2a2118; stroke-linejoin: round; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.5)); }
+.m-casa { cursor: pointer; stroke: rgba(0, 0, 0, 0.18); stroke-width: 0.6; }
+.m-casa.ultimo { filter: brightness(1.12) sepia(0.55) saturate(2.2); }
+.m-casa.sel { filter: brightness(1.2) sepia(0.8) saturate(3); }
+.m-casa.xeque { fill: #ff4a3d !important; }
+.m-peca, .m-alvo { pointer-events: none; }
+.m-alvo { fill: rgba(0, 0, 0, 0.28); }
+.m-alvo.cap { fill: none; stroke: rgba(0, 0, 0, 0.32); stroke-width: 4; }
+.m-jogadores { display: flex; flex-direction: column; gap: 8px; }
+.m-jog { display: flex; align-items: center; gap: 10px; background: var(--fundo2); border: 2px solid var(--borda); border-radius: 12px; padding: 8px 10px; }
+.m-jog.vez { border-color: var(--ouro); box-shadow: 0 0 12px rgba(242, 193, 78, 0.3); }
+.m-jog.morto { opacity: 0.5; }
+.m-cor { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.4); flex-shrink: 0; }
+.m-nome { min-width: 0; flex: 1; }
+.m-nome b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-nome small { color: var(--suave); font-weight: 700; font-size: 0.75rem; }
+.m-nome small.fora { color: var(--vermelho); }
+.m-nome small.xeq { color: #ff7b6e; font-weight: 900; }
+.m-relogio { font-variant-numeric: tabular-nums; font-weight: 900; padding: 4px 8px; border-radius: 8px; background: #151824; color: var(--suave); min-width: 62px; text-align: center; }
+.m-relogio.ativo { background: #f4f1e8; color: #1b1b22; }
+.m-relogio.baixo { color: var(--vermelho); }
+.m-feed { flex: 1; min-height: 120px; max-height: 300px; overflow-y: auto; background: var(--fundo2); border-radius: 12px; padding: 10px 12px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 6px; color: var(--suave); }
+.m-feed .forte { color: var(--texto); font-weight: 800; }
+.m-feed .vazio { font-style: italic; }
+#tela-mjogo .painel-botoes { grid-template-columns: repeat(2, 1fr); }
+.m-nome-borda { font-family: "Nunito", sans-serif; font-weight: 900; font-size: 19px; text-anchor: middle; dominant-baseline: middle;
+  paint-order: stroke; stroke: #14161f; stroke-width: 5px; stroke-linejoin: round; }
+.m-nome-borda.vez { font-size: 21px; }
+.m-nome-borda.morto { opacity: 0.4; text-decoration: line-through; }
+
+.m-atacante { fill: none; stroke-width: 4; pointer-events: none; }
+.m-seta { stroke-width: 6; stroke-linecap: round; opacity: 0.85; pointer-events: none; filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.6)); }
+
