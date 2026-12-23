@@ -79,6 +79,10 @@ function abrirJogoBichingrafia(){
     window.location.href = "jogoCliqueSelvagem.html";
 }
 
+function abrirJogoXadrez(){
+    window.location.href = "jogoXadrez.html";
+}
+
 // Estado atual dos filtros (categoria + busca)
 let categoriaAtual = 'Todos';
 let termoBusca = '';
