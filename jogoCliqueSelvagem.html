@@ -11,6 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800;900&display=swap">
     <link rel="stylesheet" href="Css/header.css">
+    <script src="Js/cabecalho.js" defer></script>
     <link rel="stylesheet" href="Css/footer.css">
     <link rel="stylesheet" href="Css/StylesClique/style.css">
     <script src="Js/JsClique/dados.js" defer></script>
@@ -81,7 +82,7 @@
             <div class="painel inicio" id="telaInicio">
                 <div class="inicio-logo">
                     <span class="inicio-camera">📸</span>
-                    <h1 class="titulo">Bichingrafia</h1>
+                    <h1 class="titulo" translate="no">Bichingrafia</h1>
                     <p class="inicio-lema">Fotografe. Colecione. Batalhe.</p>
                 </div>
                 <div class="inicio-desfile" id="inicioDesfile"></div>
@@ -100,6 +101,7 @@
                     <div class="config-item"><span><i class="fas fa-expand"></i> Tela</span><div class="config-opcoes" id="cfgTela"></div></div>
                     <div class="config-item"><span><i class="fas fa-font"></i> Velocidade do texto</span><div class="config-opcoes" id="cfgTexto"></div></div>
                     <div class="config-item"><span><i class="fas fa-caret-up"></i> Dicas de tipo na batalha (▲ ▼)</span><div class="config-opcoes" id="cfgDicas"></div></div>
+                    <div class="config-item"><span><i class="fas fa-globe"></i> Idioma</span><div class="config-opcoes notranslate" translate="no"><button class="config-btn" data-idioma="pt" data-classe-ativo="ativo">Português</button><button class="config-btn" data-idioma="en" data-classe-ativo="ativo">English</button><button class="config-btn" data-idioma="es" data-classe-ativo="ativo">Español</button></div></div>
                     <div class="config-item perigo"><span><i class="fas fa-trash"></i> Progresso salvo</span><div class="config-opcoes"><button class="config-btn" id="cfgApagar">Apagar</button></div></div>
                 </div>
                 <button class="botao" id="cfgVoltar"><i class="fas fa-arrow-left"></i> Voltar</button>

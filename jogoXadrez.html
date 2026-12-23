@@ -11,6 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Nunito:wght@600;800;900&display=swap">
     <link rel="stylesheet" href="Css/header.css">
+    <script src="Js/cabecalho.js" defer></script>
     <link rel="stylesheet" href="Css/footer.css">
     <link rel="stylesheet" href="Css/StylesXadrez/style.css">
     <script src="Js/JsGeoChute/firebase-config.js"></script>
@@ -36,7 +37,7 @@
     <main class="container">
         <div class="topo">
             <img class="logo-jogo" src="Img/ImagemXadrez/icone.png" alt="">
-            <h1 class="titulo">Rei <span>de Ouro</span></h1>
+            <h1 class="titulo" translate="no">Rei <span>de Ouro</span></h1>
             <div class="bolsa" title="Seu ouro"><span class="moeda">🪙</span> <b id="ouro">0</b></div>
         </div>
 
@@ -96,7 +97,7 @@
                     <button class="botao sec" id="btnConvite"><i class="fas fa-link"></i> Copiar convite</button>
                 </div>
                 <h3 class="rotulo">Jogadores</h3>
-                <div class="vagas" id="salaJogadores"></div>
+                <div class="vagas" id="salaJogadores" translate="no"></div>
                 <div id="salaCorBox">
                 <h3 class="rotulo">O host joga de</h3>
                 <div class="cores" id="salaCores">
@@ -120,7 +121,7 @@
             <div class="mesa">
                 <div class="jogador" id="jogadorCima">
                     <span class="avatar" id="avatarCima"><i class="fas fa-robot"></i></span>
-                    <div><b id="nomeCima">Computador</b><div class="capturas" id="capturasCima"></div></div>
+                    <div><b id="nomeCima" translate="no">Computador</b><div class="capturas" id="capturasCima"></div></div>
                     <div class="relogio escondido" id="relogioCima">10:00</div>
                 </div>
                 <div class="moldura" id="moldura">
@@ -147,11 +148,11 @@
         <!-- ===== PARTIDA DE 4 JOGADORES ===== -->
         <section class="tela escondido" id="tela-mjogo">
             <div class="mesa-multi">
-                <div class="m-tabuleiro" id="mTabuleiro"></div>
+                <div class="m-tabuleiro" id="mTabuleiro" translate="no"></div>
             </div>
             <aside class="painel">
                 <div class="status" id="mStatus">Sua vez</div>
-                <div class="m-jogadores" id="mJogadores"></div>
+                <div class="m-jogadores" id="mJogadores" translate="no"></div>
                 <div class="m-feed" id="mFeed"></div>
                 <div class="painel-botoes">
                     <button class="botao sec" id="mDesistir"><i class="fas fa-flag"></i> Desistir</button>

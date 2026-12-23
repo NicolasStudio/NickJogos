@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@500;600;700;800&display=swap" />
   <link rel="stylesheet" href="Css/header.css" />
+  <script src="Js/cabecalho.js" defer></script>
   <link rel="stylesheet" href="Css/footer.css" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <link rel="stylesheet" href="Css/StylesGeoChute/style.css" />
@@ -33,7 +34,7 @@
     <div class="home-wrap">
       <div class="brand">
         <img class="brand-logo" src="Img/ImagemGeoChute/logo.webp" width="600" height="400" alt="Chuteira chutando o planeta Terra">
-        <h1 class="gc-logo">Geo<span>Chute</span></h1>
+        <h1 class="gc-logo" translate="no">Geo<span>Chute</span></h1>
         <p class="tagline">Você cai em algum lugar do mundo. Olhe ao redor e chute onde está!</p>
       </div>
 
@@ -164,7 +165,7 @@
     <div class="home-wrap">
       <div class="brand">
         <img class="brand-logo" src="Img/ImagemGeoChute/logo.webp" width="600" height="400" alt="Chuteira chutando o planeta Terra">
-        <h1 class="gc-logo">Geo<span>Chute</span></h1>
+        <h1 class="gc-logo" translate="no">Geo<span>Chute</span></h1>
         <p class="tagline">Multijogador: times de 1 a 4 jogadores, cada um no seu computador.</p>
       </div>
       <div class="home-card mp-card-form">
@@ -204,11 +205,11 @@
         </div>
 
         <div class="teams">
-          <div class="team" id="team-A"><div class="team-title"></div><div class="slots"></div></div>
+          <div class="team" id="team-A" translate="no"><div class="team-title"></div><div class="slots"></div></div>
           <div class="vs">VS</div>
-          <div class="team" id="team-B"><div class="team-title"></div><div class="slots"></div></div>
+          <div class="team" id="team-B" translate="no"><div class="team-title"></div><div class="slots"></div></div>
         </div>
-        <div id="lobby-bench" class="bench"></div>
+        <div id="lobby-bench" translate="no" class="bench"></div>
 
         <div id="lobby-settings" class="lobby-settings">
           <div class="field">
@@ -258,7 +259,7 @@
       <div class="duel" id="mpr-duel"></div>
       <table class="summary">
         <thead><tr><th></th><th>Jogador</th><th>Distância</th><th>Pontos</th></tr></thead>
-        <tbody id="mpr-rows"></tbody>
+        <tbody id="mpr-rows" translate="no"></tbody>
       </table>
       <button id="btn-mp-next" class="btn btn-primary btn-big btn-block"></button>
     </div>
@@ -273,7 +274,7 @@
       <div class="duel" id="mpf-duel"></div>
       <table class="summary">
         <thead><tr><th></th><th>Jogador</th><th>Melhor</th><th>Total</th></tr></thead>
-        <tbody id="mpf-rows"></tbody>
+        <tbody id="mpf-rows" translate="no"></tbody>
       </table>
       <div class="final-actions">
         <button id="btn-mp-lobby" class="btn btn-primary btn-big"><i class="fas fa-rotate-left"></i> Voltar à sala</button>

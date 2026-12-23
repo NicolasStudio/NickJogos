@@ -16,7 +16,7 @@ body {
     padding: 0 20px;
 }
 
-/* Header */
+/* Regra antiga e genérica de <header> (alguns jogos têm outro <header> próprio, como o HUD do Infect) */
 header {
     background: rgba(0, 0, 0, 0.7);
     padding: 15px 0;
@@ -24,79 +24,214 @@ header {
     position: relative;
 }
 
-.navbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+/* =============================================================
+   Cabeçalho do NickJogos: barra escura e neutra, igual em todas as páginas,
+   que rola junto com a página. A fonte é travada aqui para o CSS de cada jogo
+   não mudar o cabeçalho. z-index 25: o menu de idiomas abre por cima do
+   conteúdo, mas fica por baixo das janelas dos jogos.
+   ============================================================= */
+header:has(.navbar) {
+    position: relative;
+    z-index: 25;
+    padding: 0;
+    background: #0f1117;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
 }
 
-/* Logo sempre alinhado à esquerda */
-.logo {
+header:has(.navbar) :where(a, span, b, button, input, div, nav) {
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+    letter-spacing: normal;
+    text-transform: none;
+    text-shadow: none;
+}
+
+.navbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 64px;
+}
+
+header:has(.navbar) .logo {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 2rem;
+    margin-right: auto;
+    font-size: 1.6rem;
     font-weight: 700;
+    line-height: 1;
     color: #ff6b6b;
     text-decoration: none;
-    /* Garante que o logo fique sempre no mesmo lugar */
-    margin-right: auto;
+    white-space: nowrap;
 }
 
-.logo i {
+header:has(.navbar) .logo i {
     color: #4ecdc4;
 }
 
-/* Search-bar alinhado à direita */
 .search-bar {
     display: flex;
     align-items: center;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 25px;
-    padding: 8px 15px;
-    width: 300px;
-    /* Garante que fique à direita */
-    margin-left: auto;
+    gap: 4px;
+    width: 280px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .search-bar input {
     background: transparent;
     border: none;
     color: white;
-    height: 22px;
+    height: 24px;
     width: 100%;
-    padding: 5px 10px;
+    padding: 5px 8px;
     outline: none;
+    font-size: 0.95rem;
 }
 
 .search-bar i {
     color: #4ecdc4;
 }
 
-/* Versão sem search-bar - mantém o logo centralizado */
-.navbar:has(.logo:only-child) {
-    justify-content: center;
+/* ---------- seletor de idioma: botão "🌐 PT ▾" que abre um menu ---------- */
+.nj-idioma {
+    position: relative;
+    flex-shrink: 0;
 }
 
-/* Ou se preferir manter à esquerda mesmo sem search: */
-/* .navbar:has(.logo:only-child) {
-    justify-content: flex-start;
-} */
+.nj-idioma-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: transparent;
+    color: #e6e8ef;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+}
 
-/* Responsividade */
+.nj-idioma-btn:hover,
+.nj-idioma.aberto .nj-idioma-btn {
+    border-color: rgba(78, 205, 196, 0.6);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.nj-idioma-btn .fa-globe {
+    color: #4ecdc4;
+}
+
+.nj-idioma-btn .fa-chevron-down {
+    font-size: 0.65rem;
+    opacity: 0.6;
+    transition: transform 0.15s;
+}
+
+.nj-idioma.aberto .nj-idioma-btn .fa-chevron-down {
+    transform: rotate(180deg);
+}
+
+.nj-idioma-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    min-width: 170px;
+    padding: 6px;
+    border-radius: 12px;
+    background: #171a23;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    display: none;
+}
+
+.nj-idioma.aberto .nj-idioma-menu {
+    display: grid;
+    gap: 2px;
+}
+
+.nj-idioma-menu button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 10px;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: #d5d8e2;
+    font-size: 0.92rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.nj-idioma-menu button:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+}
+
+.nj-idioma-menu button b {
+    width: 28px;
+    padding: 2px 0;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #9aa0b4;
+    font-size: 0.72rem;
+    text-align: center;
+}
+
+.nj-idioma-menu button .fa-check {
+    margin-left: auto;
+    color: #4ecdc4;
+    visibility: hidden;
+}
+
+.nj-idioma-menu button.on {
+    color: #fff;
+}
+
+.nj-idioma-menu button.on .fa-check {
+    visibility: visible;
+}
+
+/* esconde a barra e os balões do tradutor do Google */
+.skiptranslate iframe,
+.goog-te-banner-frame,
+#goog-gt-tt,
+.goog-te-balloon-frame,
+#google_translate_element {
+    display: none !important;
+}
+
+body {
+    top: 0 !important;
+}
+
+.goog-text-highlight {
+    background: none !important;
+    box-shadow: none !important;
+}
+
 @media (max-width: 768px) {
-    .navbar {
-        flex-direction: column;
-        gap: 15px;
+    header:has(.navbar) .navbar {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 10px;
+        min-height: 56px;
+        padding: 8px 0;
     }
-    
+
+    header:has(.navbar) .logo {
+        font-size: 1.35rem;
+    }
+
     .search-bar {
+        order: 3;
         width: 100%;
-        margin-left: 0;
-    }
-    
-    .logo {
-        margin-right: 0;
     }
 }
