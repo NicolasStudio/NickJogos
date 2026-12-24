@@ -216,15 +216,20 @@ body {
 .p1 .fp-confirmar, .p1 .fp-votar { background: linear-gradient(#3fbfb6, #23877f); box-shadow: 0 .45cqw 0 #12524d, 0 .8cqw 1.6cqw rgba(0, 0, 0, .45); }
 .pronto .fp-confirmar, .pronto .fp-votar { background: #3a3446; border-color: #6d6584; box-shadow: 0 .45cqw 0 #221e2b; }
 
+/* 4 por linha; a última linha, se estiver incompleta, fica centralizada */
 .fp-cards {
-    display: grid;
-    grid-template-columns: repeat(4, 10cqw);
-    gap: 1cqw;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-content: center;
+    gap: 1cqw;
+    width: calc(4 * 10cqw + 3 * 1cqw);
 }
 
 .fp-card {
     position: relative;
+    box-sizing: border-box;
+    width: 10cqw;
     background: rgba(15, 12, 26, .82);
     border: .2cqw solid #3a3446;
     border-radius: .8cqw;
@@ -259,6 +264,108 @@ body {
 .fp-card .m1 { left: .4cqw; background: #4ecdc4; }
 .fp-card .m2 { right: .4cqw; background: #ff6b6b; }
 .fp-card.c1 .m1, .fp-card.c2 .m2 { display: block; }
+
+/* ---------- contra o computador: o chefe fica bloqueado na seleção ---------- */
+.fp-cadeado { display: none; }
+.fp-card.bloqueado { cursor: not-allowed; border-color: #4a1030; }
+.fp-card.bloqueado:hover { transform: none; border-color: #4a1030; }
+.fp-card.bloqueado canvas { filter: brightness(.25) saturate(.4); }
+.fp-card.bloqueado strong { color: #8f95a8; }
+.fp-card.bloqueado .fp-cadeado {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .4cqw;
+    padding-bottom: 1.6cqw;
+    color: #ff6b6b;
+    font-size: 2.2cqw;
+    pointer-events: none;
+    z-index: 2;                 /* o filtro do canvas criaria uma camada por cima do cadeado */
+}
+.fp-cadeado i { text-shadow: 0 .2cqw .6cqw #000; }
+.fp-cadeado small {
+    font-family: 'Press Start 2P', monospace;
+    font-size: .7cqw;
+    color: #ffb3b3;
+    background: rgba(10, 6, 16, .9);
+    border: 1px solid #ff6b6b;
+    border-radius: .3cqw;
+    padding: .3cqw .5cqw .25cqw;
+}
+
+/* ---------- contra o computador: lista de adversários no lugar do P2 ---------- */
+.fp-adversarios { display: none; width: 100%; flex-direction: column; gap: .6cqw; margin-top: 1.6cqw; }
+.fp-adversarios > strong { font-family: 'Press Start 2P', monospace; font-size: 1.05cqw; color: #ff6b6b; }
+#fpSelecao.cpu .fp-adversarios { display: flex; }
+#fpSelecao.cpu #fpLado1 > :not(.fp-tag):not(.fp-adversarios) { display: none; }
+#fpSelecao.cpu .fp-card .m2 { display: none; }
+#fpSelecao.cpu .fp-card.c2:not(.c1) { border-color: #3a3446; }
+.fp-escada-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .32cqw; }
+.fp-escada-lista li {
+    display: flex;
+    align-items: center;
+    gap: .7cqw;
+    padding: .3cqw .6cqw;
+    border-radius: .4cqw;
+    background: rgba(255, 255, 255, .04);
+    font-size: 1.05cqw;
+    color: #d8d0e8;
+    text-align: left;
+}
+.fp-escada-lista li span { width: 1.6cqw; font-family: 'Press Start 2P', monospace; font-size: .75cqw; color: #8f95a8; }
+.fp-escada-lista li b { flex: 1; font-weight: 800; }
+.fp-escada-lista li.final { background: rgba(255, 107, 107, .14); color: #fff; }
+.fp-escada-lista li.final i { color: #ff6b6b; }
+
+/* tela "VS" */
+#fpEscada { gap: 1.6cqw; }
+#fpEscada.chefe .fp-titulo-tela { color: #ff6b6b; text-shadow: .3cqw .3cqw 0 #4a1030, 0 0 2cqw rgba(255, 60, 90, .6); }
+.fp-vs { display: flex; align-items: center; gap: 3cqw; }
+.fp-vs-lado {
+    width: 22cqw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .4cqw;
+    padding: 1cqw;
+    background: rgba(15, 12, 26, .82);
+    border: .2cqw solid #4ecdc4;
+    border-radius: 1cqw;
+}
+.fp-vs-lado.p2 { border-color: #ff6b6b; }
+#fpEscada.chefe .fp-vs-lado.p2 { box-shadow: 0 0 2.4cqw rgba(255, 60, 90, .6); }
+.fp-vs-lado canvas { width: 13cqw; height: 13cqw; image-rendering: pixelated; }
+.fp-vs-lado strong { font-family: 'Press Start 2P', monospace; font-size: 1.7cqw; color: #fff; }
+.fp-vs-lado span { font-size: 1.15cqw; font-weight: 700; color: #c9c0dc; }
+.fp-vs-x { font-family: 'Press Start 2P', monospace; font-size: 3.6cqw; color: #ffd34d; text-shadow: .35cqw .35cqw 0 #8a2b1d; }
+.fp-escada-trilha { display: flex; gap: .6cqw; }
+.fp-degrau {
+    position: relative;
+    width: 6.6cqw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: .3cqw;
+    background: rgba(15, 12, 26, .82);
+    border: .15cqw solid #3a3446;
+    border-radius: .6cqw;
+}
+.fp-degrau canvas { width: 5cqw; height: 5cqw; image-rendering: pixelated; }
+.fp-degrau span { font-family: 'Press Start 2P', monospace; font-size: .55cqw; color: #d8d0e8; margin-top: .2cqw; }
+.fp-degrau.feito { opacity: .45; filter: grayscale(1); }
+.fp-degrau.feito::after {
+    content: "\f00c";
+    font: 900 1.8cqw "Font Awesome 6 Free";
+    color: #7dff9a;
+    position: absolute;
+    top: 1.4cqw;
+}
+.fp-degrau.atual { border-color: #ffd34d; box-shadow: 0 0 1.2cqw rgba(255, 211, 77, .6); transform: translateY(-.3cqw); }
+.fp-degrau.final { border-color: #ff6b6b; }
+.fp-degrau.final.atual { border-color: #ff6b6b; box-shadow: 0 0 1.6cqw rgba(255, 60, 90, .7); }
 
 /* ---------- escolha de cenário ---------- */
 #fpCenario { gap: 1.4cqw; }

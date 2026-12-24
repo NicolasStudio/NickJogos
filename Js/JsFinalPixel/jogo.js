@@ -1,5 +1,6 @@
 // Final Pixel — luta 1x1 no mesmo teclado.
 // Telas: carregando → início → seleção → cenário → luta → fim.
+// Contra o computador: início → seleção → "VS" (escada de adversários) → luta → próxima luta... até o chefe final.
 // O cenário escolhido é desenhado na altura do palco e a câmera acompanha os dois lutadores.
 (function () {
   "use strict";
@@ -26,6 +27,9 @@
   // Golpe corpo a corpo é rápido e difícil de ler: janela maior. A lança vem de longe e dá para ver: janela menor.
   const JANELA_PARRY = { golpe: .3, projetil: .15 };
   const SOLTO_PARRY = .5;                        // para valer parry, a tecla para trás precisa estar solta há 0,5 s
+  // depois de cada golpe, um tempinho sem poder atacar de novo (andar e defender pode).
+  // Sem isso dava para ficar alternando rápido e forte sem parar e o outro não conseguia reagir.
+  const RECUPERACAO = { rapido: .15, forte: .28, especial: .3 };
   const L = window.FP_LUTADORES;
 
   const canvas = document.getElementById("fpCanvas");
@@ -36,9 +40,9 @@
 
   // ---------- textos desenhados no canvas (o tradutor não alcança o canvas) ----------
   const TXT = {
-    pt: { round: "ROUND", final: "ROUND FINAL", lute: "LUTE!", ko: "K.O.", tempo: "TEMPO!", empate: "EMPATE", vence: "VENCE", defesa: "DEFESA!", parry: "PARRY!" },
-    en: { round: "ROUND", final: "FINAL ROUND", lute: "FIGHT!", ko: "K.O.", tempo: "TIME!", empate: "DRAW", vence: "WINS", defesa: "BLOCK!", parry: "PARRY!" },
-    es: { round: "RONDA", final: "RONDA FINAL", lute: "¡PELEA!", ko: "K.O.", tempo: "¡TIEMPO!", empate: "EMPATE", vence: "GANA", defesa: "¡BLOQUEO!", parry: "¡PARRY!" }
+    pt: { round: "ROUND", final: "ROUND FINAL", lute: "LUTE!", ko: "K.O.", tempo: "TEMPO!", empate: "EMPATE", vence: "VENCE", defesa: "DEFESA!", parry: "PARRY!", luta: "LUTA" },
+    en: { round: "ROUND", final: "FINAL ROUND", lute: "FIGHT!", ko: "K.O.", tempo: "TIME!", empate: "DRAW", vence: "WINS", defesa: "BLOCK!", parry: "PARRY!", luta: "FIGHT" },
+    es: { round: "RONDA", final: "RONDA FINAL", lute: "¡PELEA!", ko: "K.O.", tempo: "¡TIEMPO!", empate: "EMPATE", vence: "GANA", defesa: "¡BLOQUEO!", parry: "¡PARRY!", luta: "PELEA" }
   };
   const tx = k => (TXT[(window.NickIdioma && window.NickIdioma.atual()) || "pt"] || TXT.pt)[k];
 
@@ -112,8 +116,16 @@
   const apertos = [[], []];
   let relogio = 0;
 
-  const seg = (j, acao) => CONTROLES[j][acao].some(c => segurando.has(c));
+  // modo: "2p" (dois no teclado) ou "cpu" (contra o computador).
+  // Contra o computador o jogador usa qualquer um dos dois jogos de teclas, e o P2 obedece às "teclas" da IA.
+  let modo = "2p";
+  const ia = { esq: false, dir: false, cima: false, acao: null, t: 0, nivel: 0, viuAmeaca: false };
+  const seg = (j, acao) => {
+    if (modo === "cpu") return j === 1 ? !!ia[acao] : CONTROLES.some(c => c[acao].some(k => segurando.has(k)));
+    return CONTROLES[j][acao].some(c => segurando.has(c));
+  };
   function pegar(j) {
+    if (modo === "cpu" && j === 1) { const a = ia.acao; ia.acao = null; return a; }
     const b = apertos[j];
     while (b.length && relogio - b[0].t > .18) b.shift();     // aperto vale por 0,18 s
     for (const acao of ["especial", "forte", "rapido"]) {
@@ -130,7 +142,8 @@
     segurando.add(e.code);
     if (e.repeat) return;
     CONTROLES.forEach((c, j) => {
-      for (const acao of ["rapido", "forte", "especial", "cima"]) if (c[acao].includes(e.code)) apertos[j].push({ acao, t: relogio });
+      const quem = modo === "cpu" ? 0 : j;
+      for (const acao of ["rapido", "forte", "especial", "cima"]) if (c[acao].includes(e.code)) apertos[quem].push({ acao, t: relogio });
     });
     teclaTela(e);
   });
@@ -140,7 +153,7 @@
   // ---------- telas ----------
   let tela = "carregando";
   let pausado = false;
-  const TELAS = ["fpCarregando", "fpInicio", "fpSelecao", "fpCenario", "fpPausa", "fpControles", "fpFim"];
+  const TELAS = ["fpCarregando", "fpInicio", "fpSelecao", "fpCenario", "fpEscada", "fpPausa", "fpControles", "fpFim"];
   function mostrar(id) { TELAS.forEach(t => $(t).classList.toggle("visivel", t === id)); }
 
   function irInicio() {
@@ -152,9 +165,17 @@
   const COLUNAS = 4;                                  // cartões por linha na grade de lutadores
   // ordem = quem confirmou primeiro; com o mesmo lutador dos dois lados, quem confirmou depois fica com a cor alternativa
   const sel = { cursor: [0, 1], pronto: [false, false], ordem: [], inicio: 0 };
-  function irSelecao() {
+  function irSelecao(m = modo) {
+    modo = m;
     tela = "selecao"; pausado = false; partida = null;
     sel.pronto = [false, false]; sel.ordem = []; sel.inicio = 0;
+    $("fpSelecao").classList.toggle("cpu", modo === "cpu");
+    $("fpLado1").querySelector(".fp-tag").textContent = modo === "cpu" ? "CPU" : "P2";
+    if (bloqueado(sel.cursor[0])) sel.cursor[0] = 0;
+    $("fpSelDica").innerHTML = modo === "cpu"
+      ? 'Escolha com <kbd>A</kbd><kbd>D</kbd> ou <kbd>←</kbd><kbd>→</kbd> e confirme com <kbd>F</kbd> ou <kbd>Enter</kbd>'
+      : 'P1: <kbd>A</kbd><kbd>D</kbd> escolher, <kbd>F</kbd> confirmar, <kbd>G</kbd> voltar &nbsp;·&nbsp; ' +
+        'P2: <kbd>←</kbd><kbd>→</kbd> escolher, <kbd>1</kbd> ou <kbd>,</kbd> confirmar, <kbd>2</kbd> ou <kbd>.</kbd> voltar';
     mostrar("fpSelecao");
     atualizarSelecao();
   }
@@ -166,10 +187,12 @@
       const c = document.createElement("div");
       c.className = "fp-card";
       c.innerHTML = `<span class="fp-marca m1">P1</span><span class="fp-marca m2">P2</span>
+        <span class="fp-cadeado"><i class="fas fa-lock"></i><small>Chefe</small></span>
         <canvas width="160" height="160"></canvas><strong translate="no">${l.nome}</strong>`;
       c.addEventListener("click", () => {
         som.destravar();
-        const j = !sel.pronto[0] ? 0 : !sel.pronto[1] ? 1 : -1;
+        if (bloqueado(i)) return;
+        const j = !sel.pronto[0] ? 0 : !sel.pronto[1] && modo !== "cpu" ? 1 : -1;
         if (j < 0) return;
         sel.cursor[j] = i; som.menu(); atualizarSelecao();
       });
@@ -179,6 +202,7 @@
 
   function atualizarSelecao() {
     document.querySelectorAll(".fp-card").forEach((c, i) => {
+      c.classList.toggle("bloqueado", bloqueado(i));
       c.classList.toggle("c1", sel.cursor[0] === i);
       c.classList.toggle("c2", sel.cursor[1] === i);
     });
@@ -193,17 +217,29 @@
       lado.querySelector(".fp-confirmar").innerHTML = sel.pronto[j]
         ? '<i class="fas fa-rotate-left"></i> Trocar' : '<i class="fas fa-check"></i> Confirmar';
     });
+    // contra o computador: no lugar do P2, a lista de adversários (sem o lutador escolhido)
+    if (modo === "cpu") {
+      const lista = montarEscada(sel.cursor[0]);
+      $("fpEscadaLista").innerHTML = lista.map((i, k) => {
+        const final = k === lista.length - 1;
+        return `<li class="${final ? "final" : ""}"><span>${k + 1}</span><b translate="no">${L[i].nome}</b>` +
+          (final ? `<i class="fas fa-${L[i].id === CHEFE ? "skull" : "crown"}" title="Luta final"></i>` : "") + "</li>";
+      }).join("");
+    }
   }
 
   function moverCursor(j, d) {
     if (sel.pronto[j]) return;
-    sel.cursor[j] = (sel.cursor[j] + d + L.length) % L.length;
+    let k = sel.cursor[j];
+    do k = (k + d + L.length) % L.length; while (bloqueado(k) && k !== sel.cursor[j]);
+    sel.cursor[j] = k;
     som.menu(); atualizarSelecao();
   }
   function confirmar(j) {
-    if (sel.pronto[j]) return;
+    if (sel.pronto[j] || (modo === "cpu" && j) || bloqueado(sel.cursor[j])) return;
     sel.pronto[j] = true; sel.ordem.push(j); som.confirma(); atualizarSelecao();
-    if (sel.pronto[0] && sel.pronto[1]) sel.inicio = relogio + .8;   // vai para o cenário logo depois
+    // dois jogadores: vai para o cenário; contra o computador: vai para a primeira luta
+    if (modo === "cpu" || (sel.pronto[0] && sel.pronto[1])) sel.inicio = relogio + .8;
   }
   function cancelar(j) {
     if (sel.pronto[j]) {
@@ -349,18 +385,22 @@
     const c = e.code;
     if ($("fpControles").classList.contains("visivel")) { if (c === "Escape") fecharControles(); return; }
     if (tela === "inicio") {
-      if (c === "Enter" || c === "NumpadEnter" || c === "Space") { som.confirma(); irSelecao(); }
+      if (c === "Enter" || c === "NumpadEnter" || c === "Space") { som.confirma(); irSelecao("2p"); }
     } else if (tela === "selecao") {
+      const j2 = modo === "cpu" ? 0 : 1;
       if (c === "KeyA") moverCursor(0, -1);
       else if (c === "KeyD") moverCursor(0, 1);
       else if (c === "KeyW" || c === "KeyS") moverCursor(0, COLUNAS);
       else if (c === "KeyF") confirmar(0);
       else if (c === "KeyG") cancelar(0);
-      else if (c === "ArrowLeft") moverCursor(1, -1);
-      else if (c === "ArrowRight") moverCursor(1, 1);
-      else if (c === "ArrowUp" || c === "ArrowDown") moverCursor(1, COLUNAS);
-      else if (CONTROLES[1].rapido.includes(c) || c === "Enter" || c === "NumpadEnter") confirmar(1);
-      else if (CONTROLES[1].forte.includes(c)) cancelar(1);
+      else if (c === "ArrowLeft") moverCursor(j2, -1);
+      else if (c === "ArrowRight") moverCursor(j2, 1);
+      else if (c === "ArrowUp" || c === "ArrowDown") moverCursor(j2, COLUNAS);
+      else if (CONTROLES[1].rapido.includes(c) || c === "Enter" || c === "NumpadEnter") confirmar(j2);
+      else if (CONTROLES[1].forte.includes(c)) cancelar(j2);
+      else if (c === "Escape") irInicio();
+    } else if (tela === "escada") {
+      if (c === "Enter" || c === "NumpadEnter" || c === "Space" || c === "KeyF" || CONTROLES[1].rapido.includes(c)) { som.confirma(); lutarArcade(); }
       else if (c === "Escape") irInicio();
     } else if (tela === "cenario") {
       if (c === "KeyA") moverVoto(0, -1);
@@ -387,13 +427,79 @@
     mostrar(v ? "fpPausa" : null);
   }
 
+  // ---------- contra o computador: enfrenta todos os outros, do mais fraco ao chefe final ----------
+  // Ordem da escada (o lutador escolhido sai da lista). Lutadores novos que não estiverem aqui entram antes da luta final.
+  const ESCADA = ["takeshi", "yuna", "ronin", "guerreiro", "mercenario", "cavaleiro", "kage", "veterano", "rei", "mago"];
+  const CHEFE = "mago";                                   // Sauromar, o feiticeiro das trevas
+  // cenário de cada adversário
+  const CASA = { takeshi: "porto", yuna: "selva", ronin: "festival", guerreiro: "bosque", mercenario: "mercado",
+    cavaleiro: "selva", kage: "festival", veterano: "porto", rei: "salao", mago: "cidadela" };
+  const arcade = { eu: 0, lista: [], i: 0, campeao: false };
+  // contra o computador o chefe não pode ser escolhido: ele é quem espera no fim
+  function bloqueado(i) { return modo === "cpu" && L[i] && L[i].id === CHEFE; }
+
+  function montarEscada(eu) {
+    const lista = ESCADA.map(id => L.findIndex(l => l.id === id)).filter(i => i >= 0 && i !== eu);
+    const extras = L.map((l, i) => i).filter(i => i !== eu && !ESCADA.includes(L[i].id));
+    lista.splice(Math.max(0, lista.length - 1), 0, ...extras);
+    return lista;
+  }
+  function iniciarArcade() {
+    arcade.eu = sel.cursor[0]; arcade.lista = montarEscada(arcade.eu); arcade.i = 0; arcade.campeao = false;
+    irEscada();
+  }
+  // tela "VS": quem vem agora e o caminho até o chefe
+  function irEscada() {
+    tela = "escada"; pausado = false; partida = null;
+    const n = arcade.lista.length, adv = L[arcade.lista[arcade.i]], ultimo = arcade.i === n - 1;
+    const casa = CENARIOS.findIndex(k => k.id === CASA[adv.id]);
+    if (casa >= 0) usarCenario(casa);                       // o fundo já mostra onde vai ser a luta
+    $("fpEscadaTitulo").textContent = ultimo ? "Luta final" : `Luta ${arcade.i + 1} de ${n}`;
+    $("fpEscadaEu").textContent = L[arcade.eu].nome;
+    $("fpEscadaAdv").textContent = adv.nome;
+    $("fpEscadaAdvTitulo").textContent = adv.titulo;
+    $("fpEscadaTrilha").innerHTML = arcade.lista.map((i, k) =>
+      `<div class="fp-degrau${k < arcade.i ? " feito" : k === arcade.i ? " atual" : ""}${k === n - 1 ? " final" : ""}">` +
+      `<canvas width="96" height="96"></canvas><span translate="no">${L[i].nome}</span></div>`).join("");
+    $("fpEscada").classList.toggle("chefe", ultimo);
+    mostrar("fpEscada");
+  }
+  function lutarArcade() {
+    const adv = arcade.lista[arcade.i], n = arcade.lista.length;
+    ia.nivel = n > 1 ? arcade.i / (n - 1) : 1;          // do mais fácil (0) ao mais difícil (1)
+    const c = CENARIOS.findIndex(k => k.id === CASA[L[adv].id]);
+    comecarPartida([arcade.eu, adv], { cenario: c >= 0 ? c : cenAtual });
+  }
+  function desenharEscada(t) {
+    retrato(document.querySelector("#fpEscada .p1 canvas"), L[arcade.eu], t, 1, false);
+    retrato(document.querySelector("#fpEscada .p2 canvas"), L[arcade.lista[arcade.i]], t, -1, false);
+    document.querySelectorAll(".fp-degrau canvas").forEach((cv, k) => retrato(cv, L[arcade.lista[k]], k === arcade.i ? t : 0, -1, false));
+  }
+  // fim de uma luta contra o computador
+  function fimArcade(campeao) {
+    const venceu = campeao.j === 0, n = arcade.lista.length;
+    if (venceu && arcade.i < n - 1) { arcade.i++; som.confirma(); return irEscada(); }
+    tela = "fim";
+    const [a, b] = partida.lutadores;
+    arcade.campeao = venceu;
+    $("fpFimSub").textContent = venceu ? "Campeão!" : "Derrota";
+    $("fpVencedor").textContent = (venceu ? a : b).def.nome.toUpperCase();
+    $("fpVencedor").style.color = venceu ? "#ffd34d" : "#ff6b6b";
+    $("fpPlacar").textContent = venceu
+      ? `${a.def.nome} venceu os ${n} adversários`
+      : `Luta ${arcade.i + 1} de ${n} · ${a.def.nome} ${a.vitorias} x ${b.vitorias} ${b.def.nome}`;
+    $("fpRevanche").innerHTML = venceu ? '<i class="fas fa-rotate-right"></i> Jogar de novo' : '<i class="fas fa-rotate-right"></i> Tentar de novo';
+    $("fpTrocar").innerHTML = '<i class="fas fa-users"></i> Trocar lutador';
+    mostrar("fpFim");
+  }
+
   // ---------- partida ----------
   let partida = null;
 
   function criarLutador(def, j) {
     return {
       def, j, esc: ALTURA * (def.tamanho || 1) / def.figura, vitorias: 0, energia: ENERGIA.inicio,
-      trasAntes: false, trasDesde: -9, trasSolto: -9, ameacado: false,
+      trasAntes: false, trasDesde: -9, trasSolto: -9, ameacado: false, recupera: 0, semParry: false,
       espelho: false, x: 0, y: 0, vx: 0, vy: 0, lado: 1, hp: VIDA, hpRastro: VIDA, rastroEspera: 0,
       estado: "parado", anim: "idle", animT: 0, golpe: null, golpeT: 0, acertou: false, lancou: false,
       noAr: false, stun: 0, flash: 0, defesaFlash: 0
@@ -411,6 +517,7 @@
       hitstop: 0, tremor: 0, faiscas: [], projeteis: [], flutuantes: [], camX: (MUNDO - W) / 2
     };
     if (a === b) partida.lutadores[espelho].espelho = true;   // mesmo lutador dos dois lados: um ganha outra cor
+    Object.assign(ia, { esq: false, dir: false, cima: false, acao: null, t: .3, viuAmeaca: false });
     tela = "luta"; pausado = false;
     mostrar(null);
     novoRound();
@@ -419,7 +526,13 @@
   }
 
   // mesma luta de novo: mesmos lutadores, mesmo cenário, mesmas cores
-  const revanche = () => comecarPartida(partida.escolha, { cenario: partida.cenario, espelho: partida.espelho });
+  function revanche() {
+    if (modo === "cpu") {
+      if (arcade.campeao) { arcade.campeao = false; arcade.i = 0; return irEscada(); }
+      return lutarArcade();
+    }
+    comecarPartida(partida.escolha, { cenario: partida.cenario, espelho: partida.espelho });
+  }
 
   function novoRound() {
     const p = partida;
@@ -428,7 +541,7 @@
     const meio = MUNDO / 2;
     p.lutadores.forEach((f, j) => {
       Object.assign(f, { x: meio + (j ? 240 : -240), y: 0, vx: 0, vy: 0, lado: j ? -1 : 1, hp: VIDA, hpRastro: VIDA,
-        estado: "parado", golpe: null, stun: 0, flash: 0, defesaFlash: 0, noAr: false });
+        estado: "parado", golpe: null, stun: 0, flash: 0, defesaFlash: 0, noAr: false, recupera: 0, semParry: false });
       trocarAnim(f, "idle");
     });
     p.camX = meio - W / 2;
@@ -451,7 +564,11 @@
     const p = partida;
     const campeao = p.lutadores.find(f => f.vitorias >= ROUNDS_VITORIA);
     if (!campeao) return novoRound();
+    if (modo === "cpu") return fimArcade(campeao);
     tela = "fim";
+    $("fpFimSub").textContent = "Vitória de";
+    $("fpRevanche").innerHTML = '<i class="fas fa-rotate-right"></i> Revanche';
+    $("fpTrocar").innerHTML = '<i class="fas fa-users"></i> Trocar lutadores';
     $("fpVencedor").textContent = campeao.def.nome.toUpperCase();
     $("fpVencedor").style.color = campeao.j === 0 ? "#4ecdc4" : "#ff6b6b";
     const [a, b] = p.lutadores;
@@ -487,6 +604,7 @@
     f.animT += dt;
     f.flash = Math.max(0, f.flash - dt);
     f.defesaFlash = Math.max(0, f.defesaFlash - dt);
+    if (f.recupera > 0) f.recupera -= dt;
     if (f.rastroEspera > 0) f.rastroEspera -= dt;
     else if (f.hpRastro > f.hp) f.hpRastro = Math.max(f.hp, f.hpRastro - 600 * dt);
 
@@ -508,7 +626,7 @@
       else if (noChao) f.vx *= Math.exp(-14 * dt);
       if (g.ativos.includes(q) && !f.acertou) tentarAcerto(f, o, q);
       if (g.projetil && q >= g.projetil.quadro && !f.lancou && !f.acertou) lancar(f);
-      if (q >= f.def.anims[g.anim][0]) { f.estado = noChao ? "parado" : "pulo"; f.golpe = null; }
+      if (q >= f.def.anims[g.anim][0]) { f.estado = noChao ? "parado" : "pulo"; f.golpe = null; f.recupera = RECUPERACAO[f.tipoGolpe] || 0; }
     }
 
     // segurar para trás: guarda quando começou (para o parry).
@@ -521,7 +639,7 @@
 
     if (["parado", "andando", "recuando", "pulo"].includes(f.estado)) {
       if (noChao) viraPara();
-      const acao = controla ? pegar(f.j) : null;
+      const acao = controla && f.recupera <= 0 ? pegar(f.j) : null;      // na recuperação o aperto fica guardado (vale 0,18 s)
       const frente = controla && seg(f.j, f.lado > 0 ? "dir" : "esq");
       const tras = controla && seg(f.j, f.lado > 0 ? "esq" : "dir");
       if (acao === "especial" && noChao && f.energia >= CUSTO_ESPECIAL) {
@@ -545,7 +663,7 @@
       if (f.y <= 0) {
         f.y = 0; f.vy = 0;
         if (f.estado === "pulo") f.estado = "parado";
-        if (f.estado === "ataque" && f.noAr) { f.estado = "parado"; f.golpe = null; }
+        if (f.estado === "ataque" && f.noAr) { f.estado = "parado"; f.golpe = null; f.recupera = RECUPERACAO[f.tipoGolpe] || 0; }
         if (f.estado !== "ataque" && f.estado !== "atingido" && f.estado !== "morto") f.vx = 0;
       }
     } else if (f.estado === "atingido" || f.estado === "morto") {
@@ -585,7 +703,7 @@
     const defendendo = o.estado === "recuando" && o.y <= 0 && o.lado === -dir;
     const topoTexto = CHAO - o.y - ALTURA * (o.def.tamanho || 1) - 30;
     let dano = g.dano * a.def.forca;
-    if (defendendo && relogio - o.trasDesde <= (projetil ? JANELA_PARRY.projetil : JANELA_PARRY.golpe)) {
+    if (defendendo && !o.semParry && relogio - o.trasDesde <= (projetil ? JANELA_PARRY.projetil : JANELA_PARRY.golpe)) {
       // parry: defendeu no instante do golpe → nenhum dano, e quem atacou de perto fica atordoado
       o.defesaFlash = .35; o.vx = 0; o.trasDesde = -9;
       o.energia = Math.min(100, o.energia + ENERGIA.parry);
@@ -638,6 +756,62 @@
   function flutuante(txt, x, y, cor, tam) { return { txt, x, y, cor, tam, t: 0 }; }
 
   // ---------- atualização ----------
+  // ---------- computador ----------
+  // Pensa de tempos em tempos (mais rápido nos níveis altos) e "segura as teclas" até a próxima decisão.
+  // nível 0 = primeira luta, 1 = luta final. Não ganha vida nem dano extra: só joga melhor.
+  const entre = (a, b, n) => a + (b - a) * n;
+  // distância entre os centros em que o golpe acerta (com o avanço, se tiver)
+  function alcanceIA(f, o, tipo) {
+    const g = f.def.golpes[tipo];
+    if (!g) return 0;
+    if (g.projetil) return 9999;
+    let r = 0;
+    for (const q of g.ativos) {
+      const c = f.def.caixas[g.anim] && f.def.caixas[g.anim][q];
+      r = Math.max(r, c ? c.r * f.esc * .95 * (f.def.fatorAlcance || 1) : g.alcance * f.esc * .8, (g.alcanceMin || 0) * f.esc);
+    }
+    const cc = caixaCorpo(o), dash = g.dash ? g.dash.vel * (g.dash.ate - g.dash.de + 1) / g.fps : 0;
+    return r + (cc.x2 - cc.x1) / 2 + dash * .8;
+  }
+  function pensarIA(f, o, dt) {
+    const n = ia.nivel;
+    ia.t -= dt;
+    const dist = Math.abs(o.x - f.x);
+    const tras = f.lado > 0 ? "esq" : "dir", frente = f.lado > 0 ? "dir" : "esq";
+    const projetil = partida.projeteis.find(pr => pr.dono === o && Math.sign(f.x - pr.x) === pr.lado && Math.abs(f.x - pr.x) < 560);
+    const ameaca = !!projetil || (o.estado === "ataque" && o.tipoGolpe && dist < alcanceIA(o, f, o.tipoGolpe) + 40);
+    // golpe vindo: nos níveis altos às vezes reage antes da próxima pensada
+    if (ameaca && !ia.viuAmeaca) {
+      ia.viuAmeaca = true;
+      if (Math.random() < entre(.15, .6, n)) ia.t = Math.min(ia.t, entre(.25, .05, n) * Math.random());
+    }
+    if (!ameaca) ia.viuAmeaca = false;
+    if (ia.t > 0) return;
+    ia.t = entre(.34, .12, n) * (.7 + Math.random() * .6);
+    ia.esq = ia.dir = ia.cima = false; ia.acao = null; f.semParry = false;
+    const livre = ["parado", "andando", "recuando"].includes(f.estado) && f.y <= 0;
+    if (!livre) return;
+    if (ameaca) {
+      if (projetil && Math.random() < entre(.05, .3, n)) { ia.cima = true; if (Math.random() < .5) ia[frente] = true; return; }  // pula por cima
+      if (Math.random() < entre(.3, .8, n)) {                                                                          // defende
+        ia[tras] = true; ia.t = Math.max(ia.t, .3);
+        f.semParry = Math.random() >= entre(.05, .3, n);                                                               // às vezes, parry
+        return;
+      }
+    }
+    if (f.recupera > 0) { if (Math.random() < .4) ia[tras] = true; return; }
+    const aberto = o.estado === "atingido" || o.recupera > 0;
+    const r = { rapido: alcanceIA(f, o, "rapido"), forte: alcanceIA(f, o, "forte"), especial: alcanceIA(f, o, "especial") };
+    const vontade = aberto ? entre(.4, .95, n) : entre(.3, .7, n);
+    if (f.energia >= CUSTO_ESPECIAL && dist <= r.especial && Math.random() < entre(.2, .6, n) * (aberto ? 1.5 : 1)) { ia.acao = "especial"; return; }
+    if (dist <= r.rapido && Math.random() < vontade) { ia.acao = dist <= r.forte && Math.random() < .4 ? "forte" : "rapido"; return; }
+    if (dist <= r.forte && dist > r.rapido && Math.random() < vontade * .8) { ia.acao = "forte"; return; }
+    // longe: chega mais perto (às vezes pulando); perto e sem atacar: às vezes dá um passo para trás
+    if (dist > Math.min(r.rapido, r.forte) * .9) {
+      if (Math.random() < entre(.75, .92, n)) { ia[frente] = true; if (Math.random() < .04) ia.cima = true; }
+    } else if (Math.random() < entre(.1, .35, n)) ia[tras] = true;
+  }
+
   function atualizarPartida(dt) {
     const p = partida;
     p.tremor = Math.max(0, p.tremor - dt * 60);
@@ -653,6 +827,7 @@
 
     const controla = p.fase === "luta";
     const [a, b] = p.lutadores;
+    if (modo === "cpu") { if (controla) pensarIA(b, a, dt); else ia.esq = ia.dir = ia.cima = false; }
     atualizarLutador(a, b, dt, controla);
     atualizarLutador(b, a, dt, controla);
 
@@ -816,7 +991,8 @@
     const p = partida, [a, b] = p.lutadores;
     barraVida(a, 60, 500, 1); barraVida(b, 720, 500, -1);
     texto(a.def.nome.toUpperCase(), 62, 88, 18, "#4ecdc4", "left", 5);
-    texto(b.def.nome.toUpperCase(), 1218, 88, 18, "#ff6b6b", "right", 5);
+    texto(b.def.nome.toUpperCase() + (modo === "cpu" ? " · CPU" : ""), 1218, 88, 18, "#ff6b6b", "right", 5);
+    if (modo === "cpu") texto(`${tx("luta")} ${arcade.i + 1}/${arcade.lista.length}`, 640, 104, 13, "#ffd34d", "center", 4);
     barraEnergia(a, 62, 1, t); barraEnergia(b, 1218, -1, t);
     ctx.fillStyle = "rgba(0,0,0,.65)"; ctx.fillRect(594, 16, 92, 60);
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.strokeRect(594, 16, 92, 60);
@@ -883,7 +1059,7 @@
     antes = agora; relogio += dt; tempo += dt;
 
     if (tela === "luta" && !pausado) atualizarPartida(dt);
-    if (tela === "selecao" && sel.inicio && relogio >= sel.inicio) { sel.inicio = 0; irCenario(); }
+    if (tela === "selecao" && sel.inicio && relogio >= sel.inicio) { sel.inicio = 0; modo === "cpu" ? iniciarArcade() : irCenario(); }
     if (tela === "cenario") atualizarSorteio();
 
     const p = partida;
@@ -904,6 +1080,7 @@
 
     if (tela === "selecao") desenharSelecao(tempo);
     if (tela === "cenario") desenharAleatorio(tempo);
+    if (tela === "escada") desenharEscada(tempo);
     requestAnimationFrame(quadro);
   }
 
@@ -918,7 +1095,7 @@
   function desenharSelecao(t) {
     document.querySelectorAll(".fp-card canvas").forEach((cv, i) => retrato(cv, L[i], t, 1, false));
     const espelho = sel.cursor[0] === sel.cursor[1] ? quemEspelha() : -1;
-    [0, 1].forEach(j => retrato($("fpLado" + j).querySelector("canvas"), L[sel.cursor[j]], t, j ? -1 : 1, j === espelho));
+    (modo === "cpu" ? [0] : [0, 1]).forEach(j => retrato($("fpLado" + j).querySelector("canvas"), L[sel.cursor[j]], t, j ? -1 : 1, j === espelho));
   }
 
   // painel "Controles": teclas e regras; durante a partida mostra também os golpes dos dois lutadores
@@ -929,7 +1106,7 @@
     voltarDosControles = TELAS.find(t => $(t).classList.contains("visivel")) || null;
     [0, 1].forEach(j => {
       const f = tela === "luta" && partida ? partida.lutadores[j] : null;
-      $("fpCtrlNome" + j).textContent = f ? f.def.nome : "";
+      $("fpCtrlNome" + j).textContent = f ? f.def.nome + (modo === "cpu" && j ? " (computador)" : "") : "";
       $("fpCtrlGolpes" + j).innerHTML = f ? `
         <span><b>Rápido:</b> ${f.def.golpesDesc.rapido}</span>
         <span><b>Forte:</b> ${f.def.golpesDesc.forte}</span>
@@ -940,7 +1117,10 @@
   function fecharControles() { mostrar(voltarDosControles); }
 
   // ---------- botões ----------
-  $("fpJogar").addEventListener("click", () => { som.confirma(); irSelecao(); });
+  $("fpJogar").addEventListener("click", () => { som.confirma(); irSelecao("2p"); });
+  $("fpJogarCPU").addEventListener("click", () => { som.confirma(); irSelecao("cpu"); });
+  $("fpEscadaLutar").addEventListener("click", () => { som.confirma(); lutarArcade(); });
+  $("fpEscadaSair").addEventListener("click", irInicio);
   $("fpSelVoltar").addEventListener("click", irInicio);
   document.querySelectorAll(".fp-confirmar").forEach(b => b.addEventListener("click", () => {
     const j = +b.dataset.j;
@@ -1016,6 +1196,7 @@
   // para testes
   window.FinalPixel = {
     get estado() { return { tela, pausado, partida, sel, voto, cenario: cen.id, chao: CHAO, mundo: MUNDO }; },
-    comecarPartida, irSelecao, irCenario, irInicio, quemEspelha
+    comecarPartida, irSelecao, irCenario, irInicio, quemEspelha,
+    get modo() { return modo; }, arcade, ia, iniciarArcade, irEscada, lutarArcade, alcanceIA
   };
 })();
