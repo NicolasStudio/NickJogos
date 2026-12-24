@@ -1,6 +1,6 @@
 // Final Pixel — elenco de lutadores.
 // Sprites de LuizMelo (licença CC0): Martial Hero, Martial Hero 2, Martial Hero 3 e Huntress.
-// Mais: Fantasy Warrior, Medieval King Pack 2, Hero Knight 2 e Evil Wizard 2, também de LuizMelo (CC0).
+// Mais: Fantasy Warrior, Medieval King Pack 2, Medieval Warrior Pack, Medieval Warrior Pack 2, Hero Knight 2 e Evil Wizard 2, também de LuizMelo (CC0).
 // Cada folha de animação é uma linha de quadros de "quadro" px de largura (e "quadroAltura", se não forem quadrados).
 //
 // Medidas tiradas dos próprios sprites (em px do sprite, a partir do centro do quadro):
@@ -139,6 +139,42 @@
                     dash: { de: 0, ate: 3, vel: 310 } },
         especial: { anim: "attack1", fps: 11, ativos: [4],       alcance: 48, dano: 150, stun: .6,  kb: 620,
                     dash: { de: 1, ate: 3, vel: 450 } }
+      }
+    },
+    {
+      id: "mercenario", nome: "Bastian", cor: "#e74c3c", titulo: "Mercenário de vermelho",
+      quadro: 150, pe: 94, figura: 40, tamanho: .92,
+      velocidade: 255, forca: 1,
+      stats: { velocidade: 4, forca: 3, alcance: 4 },
+      golpesDesc: { rapido: "corte diagonal", forte: "golpe em meia-lua", especial: "estocada com avanço" },
+      anims: {
+        idle: [8, 8], run: [8, 12], jump: [2, 8], fall: [2, 8],
+        attack1: [4], attack2: [4], attack3: [4], "take-hit": [4, 10], death: [6, 8]
+      },
+      golpes: {
+        rapido:   { anim: "attack1", fps: 13, ativos: [2],    alcance: 54, dano: 60,  stun: .32, kb: 260 },
+        forte:    { anim: "attack2", fps: 9,  ativos: [2],    alcance: 72, dano: 100, stun: .45, kb: 450 },
+        especial: { anim: "attack3", fps: 10, ativos: [2, 3], alcance: 65, dano: 150, stun: .6,  kb: 620,
+                    dash: { de: 1, ate: 3, vel: 500 } }
+      }
+    },
+    {
+      // quadros de 184x137; a corrida é a "Run2" (postura melhorada) e o attack3 vem do download "Version 1.2"
+      id: "veterano", nome: "Edric", cor: "#e67e22", titulo: "Veterano de guerra",
+      quadro: 184, quadroAltura: 137, pe: 124, figura: 80, tamanho: 1.1,
+      velocidade: 245, forca: 1.1,
+      stats: { velocidade: 3, forca: 5, alcance: 3 },
+      golpesDesc: { rapido: "corte diagonal", forte: "varrida pesada", especial: "golpe por cima com avanço" },
+      anims: {
+        idle: [6, 7], run: [8, 12], jump: [2, 8], fall: [2, 8],
+        attack1: [4], attack2: [4], attack3: [4], "take-hit": [3, 10], death: [9, 8]
+      },
+      golpes: {
+        rapido:   { anim: "attack1", fps: 13, ativos: [2], alcance: 90, dano: 60,  stun: .32, kb: 260 },
+        // a varrida pega dos dois lados; o desenho para a frente é curto, então ganha um alcance mínimo
+        forte:    { anim: "attack2", fps: 10, ativos: [2], alcance: 70, alcanceMin: 78, dano: 100, stun: .45, kb: 450 },
+        especial: { anim: "attack3", fps: 9,  ativos: [2], alcance: 61, dano: 150, stun: .6,  kb: 620,
+                    dash: { de: 0, ate: 2, vel: 420 } }
       }
     },
     {
