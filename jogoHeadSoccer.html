@@ -1,6 +1,8 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NickJogos - Head Soccer</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="Css/header.css">
@@ -27,7 +29,7 @@
                 <div class="team team-1">
                     <div class="player-color" style="background-color: #e74c3c"></div>
                     <div class="team-info">
-                        <span class="team-name">Jogador 1</span>
+                        <span class="team-name" id="nome1">Jogador 1</span>
                         <span class="team-score" id="score1">0</span>
                     </div>
                 </div>
@@ -35,7 +37,7 @@
                 <div class="team team-2">
                     <div class="team-info">
                         <span class="team-score" id="score2">0</span>
-                        <span class="team-name">Jogador 2</span>
+                        <span class="team-name" id="nome2">Jogador 2</span>
                     </div>
                     <div class="player-color" style="background-color: #3498db"></div>
                 </div>
@@ -49,7 +51,25 @@
             <div class="controls">
                 <p>Jogador 1: WASD (W pular, SPACE chutar) | Jogador 2: Setas (↑ pular, 0 chutar)</p>
             </div>
+
+            <!-- celular/tablet: botões na tela (andar à esquerda; pular e chutar à direita) -->
+            <div class="hs-toque hs-andar" id="hsAndar">
+                <span class="hs-seta" data-acao="left"><i class="fas fa-caret-left"></i></span>
+                <span class="hs-seta" data-acao="right"><i class="fas fa-caret-right"></i></span>
+            </div>
+            <div class="hs-toque hs-acoes">
+                <button class="hs-botao pular" id="hsPular" aria-label="Pular"><i class="fas fa-arrow-up"></i><small>Pular</small></button>
+                <button class="hs-botao chutar" id="hsChutar" aria-label="Chutar"><i class="fas fa-futbol"></i><small>Chutar</small></button>
+            </div>
         </div>
+    </div>
+
+    <!-- celular em pé: o jogo só é jogado deitado; este aviso cobre a tela até o aparelho deitar -->
+    <div class="hs-deite" role="alert">
+        <div class="hs-deite-icone"><i class="fas fa-mobile-screen-button"></i></div>
+        <p class="hs-deite-titulo">Deite o celular</p>
+        <p class="hs-deite-texto">Para ter uma boa experiência, jogue Head Soccer com o celular deitado.</p>
+        <a class="hs-deite-sair" href="index.html"><i class="fas fa-house"></i> Voltar aos jogos</a>
     </div>
 
     <footer class="game-footer">
