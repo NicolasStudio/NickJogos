@@ -37,6 +37,13 @@
   ctx.imageSmoothingEnabled = false;
   const $ = id => document.getElementById(id);
   const som = window.FP_SOM;
+  const palco = $("fpPalco");
+
+  // Celular/tablet (tela de toque, sem mouse): só contra o computador, com controles na tela.
+  // ?mobile no endereço força esta versão (para testar no computador).
+  const MOBILE = matchMedia("(hover: none) and (pointer: coarse)").matches || /[?&]mobile\b/.test(location.search);
+  document.body.classList.toggle("fp-mobile", MOBILE);
+  if (MOBILE) document.querySelectorAll(".fa-keyboard").forEach(i => i.classList.replace("fa-keyboard", "fa-gamepad"));
 
   // ---------- textos desenhados no canvas (o tradutor não alcança o canvas) ----------
   const TXT = {
@@ -121,6 +128,7 @@
   let modo = "2p";
   const ia = { esq: false, dir: false, cima: false, acao: null, t: 0, nivel: 0, viuAmeaca: false };
   const seg = (j, acao) => {
+    if (j === 0 && toque[acao]) return true;                 // controles de toque (celular)
     if (modo === "cpu") return j === 1 ? !!ia[acao] : CONTROLES.some(c => c[acao].some(k => segurando.has(k)));
     return CONTROLES[j][acao].some(c => segurando.has(c));
   };
@@ -148,13 +156,29 @@
     teclaTela(e);
   });
   document.addEventListener("keyup", e => segurando.delete(e.code));
-  window.addEventListener("blur", () => { segurando.clear(); if (tela === "luta" && !pausado) pausar(true); });
+  window.addEventListener("blur", () => { segurando.clear(); soltarToque(); if (tela === "luta" && !pausado) pausar(true); });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) return;
+    segurando.clear(); soltarToque(); if (tela === "luta" && !pausado) pausar(true);
+  });
 
   // ---------- telas ----------
   let tela = "carregando";
   let pausado = false;
   const TELAS = ["fpCarregando", "fpInicio", "fpSelecao", "fpCenario", "fpEscada", "fpPausa", "fpControles", "fpFim"];
-  function mostrar(id) { TELAS.forEach(t => $(t).classList.toggle("visivel", t === id)); }
+  function mostrar(id) {
+    TELAS.forEach(t => $(t).classList.toggle("visivel", t === id));
+    // na luta, sem tela por cima: aparecem os controles de toque (no celular)
+    const lutando = !id && tela === "luta";
+    palco.classList.toggle("fp-lutando", lutando);
+    if (!lutando) soltarToque();
+    // no celular os menus crescem para baixo: se o topo do palco sumiu da tela, volta para ele.
+    // Deitado, a tela é baixa: alinha o palco no topo (o cabeçalho sai de vista) sempre que ele não couber.
+    if (MOBILE && id) {
+      const r = palco.getBoundingClientRect();
+      if (r.top < 0 || (innerWidth > innerHeight && r.bottom > innerHeight)) palco.scrollIntoView({ block: "start" });
+    }
+  }
 
   function irInicio() {
     tela = "inicio"; pausado = false; partida = null;
@@ -166,7 +190,7 @@
   // ordem = quem confirmou primeiro; com o mesmo lutador dos dois lados, quem confirmou depois fica com a cor alternativa
   const sel = { cursor: [0, 1], pronto: [false, false], ordem: [], inicio: 0 };
   function irSelecao(m = modo) {
-    modo = m;
+    modo = MOBILE ? "cpu" : m;                        // no celular não existe o modo de dois jogadores
     tela = "selecao"; pausado = false; partida = null;
     sel.pronto = [false, false]; sel.ordem = []; sel.inicio = 0;
     $("fpSelecao").classList.toggle("cpu", modo === "cpu");
@@ -385,7 +409,7 @@
     const c = e.code;
     if ($("fpControles").classList.contains("visivel")) { if (c === "Escape") fecharControles(); return; }
     if (tela === "inicio") {
-      if (c === "Enter" || c === "NumpadEnter" || c === "Space") { som.confirma(); irSelecao("2p"); }
+      if (c === "Enter" || c === "NumpadEnter" || c === "Space") { som.confirma(); irSelecao(MOBILE ? "cpu" : "2p"); }
     } else if (tela === "selecao") {
       const j2 = modo === "cpu" ? 0 : 1;
       if (c === "KeyA") moverCursor(0, -1);
@@ -521,8 +545,8 @@
     tela = "luta"; pausado = false;
     mostrar(null);
     novoRound();
-    const r = $("fpPalco").getBoundingClientRect();               // só rola se o palco não couber na tela
-    if (r.top < 0 || r.bottom > innerHeight) $("fpPalco").scrollIntoView({ block: "center", behavior: "smooth" });
+    const r = palco.getBoundingClientRect();                       // só rola se o palco não couber na tela
+    if (r.top < 0 || r.bottom > innerHeight) palco.scrollIntoView({ block: "center", behavior: "smooth" });
   }
 
   // mesma luta de novo: mesmos lutadores, mesmo cenário, mesmas cores
@@ -1077,6 +1101,7 @@
     desenharFrente(pausado ? 0 : dt);
     ctx.restore();
     if (p) { desenharHud(tempo); if (tela === "luta") desenharAnuncios(); }
+    if (MOBILE && p && tela === "luta") mostrarCarga(p.lutadores[0]);
 
     if (tela === "selecao") desenharSelecao(tempo);
     if (tela === "cenario") desenharAleatorio(tempo);
@@ -1139,7 +1164,7 @@
     b.blur();
   }));
   $("fpRevanche").addEventListener("click", revanche);
-  $("fpTrocar").addEventListener("click", irSelecao);
+  $("fpTrocar").addEventListener("click", () => irSelecao());     // sem passar o evento como "modo"
   $("fpMenu").addEventListener("click", irInicio);
   // ---------- volume: o alto-falante abre uma barra vertical de 0 a 100 ----------
   const botaoSom = $("fpSom"), painelVol = $("fpVolume"), trilho = $("fpVolumeTrilho");
@@ -1188,7 +1213,69 @@
   // botões não ficam com foco, senão Espaço/Enter os acionaria no meio da luta
   document.querySelectorAll(".fp-palco button").forEach(b => b.addEventListener("mouseup", () => b.blur()));
 
-  if (matchMedia("(hover: none) and (pointer: coarse)").matches) $("fpAvisoToque").classList.add("visivel");
+  // ---------- celular: controles de toque ----------
+  // Direcional: um dedo só, que pode deslizar entre as setas (para trás defende, para frente anda).
+  // Bolinhas: cada toque vale como um aperto de tecla (rápido, forte, especial).
+  const toque = { esq: false, dir: false, cima: false };
+  const dpad = $("fpDpad"), dedosDpad = new Map();
+  function lerDpad() {
+    const r = dpad.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * .62;
+    let esq = false, dir = false, cima = false;
+    for (const { x, y } of dedosDpad.values()) {
+      const dx = (x - cx) / r.width, dy = (y - cy) / r.height;
+      if (dx < -.12) esq = true; else if (dx > .12) dir = true;
+      if (dy < -.24) cima = true;
+    }
+    Object.assign(toque, { esq, dir, cima });
+    dpad.querySelectorAll(".fp-seta").forEach(s => s.classList.toggle("ativo", toque[s.dataset.acao]));
+  }
+  function soltarToque() {
+    dedosDpad.clear(); lerDpad();
+    document.querySelectorAll(".fp-golpe.ativo").forEach(b => b.classList.remove("ativo"));
+  }
+  dpad.addEventListener("pointerdown", e => {
+    e.preventDefault(); som.destravar();
+    dpad.setPointerCapture(e.pointerId);
+    dedosDpad.set(e.pointerId, { x: e.clientX, y: e.clientY }); lerDpad();
+  });
+  dpad.addEventListener("pointermove", e => {
+    if (!dedosDpad.has(e.pointerId)) return;
+    dedosDpad.set(e.pointerId, { x: e.clientX, y: e.clientY }); lerDpad();
+  });
+  const tirarDedo = e => { if (dedosDpad.delete(e.pointerId)) lerDpad(); };
+  dpad.addEventListener("pointerup", tirarDedo);
+  dpad.addEventListener("pointercancel", tirarDedo);
+  document.querySelectorAll(".fp-golpe").forEach(b => {
+    b.addEventListener("pointerdown", e => {
+      e.preventDefault(); som.destravar();
+      if (tela === "luta" && !pausado) apertos[0].push({ acao: b.dataset.golpe, t: relogio });
+      b.classList.add("ativo");
+    });
+    const solta = () => b.classList.remove("ativo");
+    b.addEventListener("pointerup", solta);
+    b.addEventListener("pointercancel", solta);
+    b.addEventListener("pointerleave", solta);
+  });
+  $("fpToque").addEventListener("contextmenu", e => e.preventDefault());   // toque longo não abre menu
+  $("fpPausar").addEventListener("click", e => { pausar(true); e.currentTarget.blur(); });
+  // celular em pé: o aviso "deite o celular" cobre a tela (CSS). Se estava lutando, pausa,
+  // para ninguém apanhar enquanto gira o aparelho; deitado de novo, é só tocar em "Continuar".
+  const emPe = matchMedia("(orientation: portrait)");
+  emPe.addEventListener("change", () => {
+    if (!MOBILE || !emPe.matches) return;
+    soltarToque();
+    if (tela === "luta" && !pausado) pausar(true);
+  });
+  // a bolinha do especial enche com a energia e acende quando dá para usar
+  const btnEspecial = $("fpBtnEspecial");
+  let cargaAntes = -1;
+  function mostrarCarga(f) {
+    const carga = Math.min(1, f.energia / CUSTO_ESPECIAL);
+    if (carga === cargaAntes) return;
+    cargaAntes = carga;
+    btnEspecial.style.setProperty("--carga", carga.toFixed(3));
+    btnEspecial.classList.toggle("pronto", carga >= 1);
+  }
 
   montarSelecao();
   carregarTudo().then(() => { montarCenarios(); irInicio(); requestAnimationFrame(t => { antes = t; quadro(t); }); });
@@ -1197,6 +1284,6 @@
   window.FinalPixel = {
     get estado() { return { tela, pausado, partida, sel, voto, cenario: cen.id, chao: CHAO, mundo: MUNDO }; },
     comecarPartida, irSelecao, irCenario, irInicio, quemEspelha,
-    get modo() { return modo; }, arcade, ia, iniciarArcade, irEscada, lutarArcade, alcanceIA
+    get modo() { return modo; }, arcade, ia, iniciarArcade, irEscada, lutarArcade, alcanceIA, MOBILE, toque
   };
 })();
