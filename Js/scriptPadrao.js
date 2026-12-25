@@ -71,6 +71,10 @@ function abrirJogoMisterioMansao(){
     window.location.href = "jogoMisterioMansao.html";
 }
 
+function abrirJogoCidadeDorme(){
+    window.location.href = "jogoCidadeDorme.html";
+}
+
 function abrirJogoFlechaCerteira(){
     window.location.href = "jogoArqueiro.html";
 }
