@@ -34,6 +34,21 @@
         <div class="fp-palco" id="fpPalco">
             <canvas id="fpCanvas" width="1280" height="720"></canvas>
 
+            <!-- celular/tablet: controles de toque, só durante a luta -->
+            <div class="fp-toque" id="fpToque">
+                <div class="fp-dpad" id="fpDpad">
+                    <span class="fp-seta cima" data-acao="cima"><i class="fas fa-caret-up"></i></span>
+                    <span class="fp-seta esq" data-acao="esq"><i class="fas fa-caret-left"></i></span>
+                    <span class="fp-seta dir" data-acao="dir"><i class="fas fa-caret-right"></i></span>
+                </div>
+                <button class="fp-pausar" id="fpPausar" title="Pausar" aria-label="Pausar"><i class="fas fa-pause"></i></button>
+                <div class="fp-golpes">
+                    <button class="fp-golpe rapido" data-golpe="rapido" aria-label="Golpe rápido"><i class="fas fa-bolt"></i><small>Rápido</small></button>
+                    <button class="fp-golpe forte" data-golpe="forte" aria-label="Golpe forte"><i class="fas fa-hand-fist"></i><small>Forte</small></button>
+                    <button class="fp-golpe especial" id="fpBtnEspecial" data-golpe="especial" aria-label="Especial"><i class="fas fa-fire"></i><small>Especial</small></button>
+                </div>
+            </div>
+
             <button class="fp-som" id="fpSom" title="Volume"><i class="fas fa-volume-high"></i></button>
             <!-- volume: abre ao clicar no alto-falante; arraste a barra (ou use a rodinha do mouse) -->
             <div class="fp-volume" id="fpVolume">
@@ -54,13 +69,12 @@
             <!-- tela inicial -->
             <div class="fp-tela" id="fpInicio">
                 <h1 class="fp-logo" translate="no">FINAL <span>PIXEL</span></h1>
-                <p class="fp-subtitulo">Luta 1x1 no mesmo teclado ou contra o computador</p>
+                <p class="fp-subtitulo fp-so-teclado">Luta 1x1 no mesmo teclado ou contra o computador</p>
                 <div class="fp-menu">
-                    <button class="fp-botao" id="fpJogar"><i class="fas fa-user-group"></i> 2 Jogadores</button>
+                    <button class="fp-botao fp-so-teclado" id="fpJogar"><i class="fas fa-user-group"></i> 2 Jogadores</button>
                     <button class="fp-botao" id="fpJogarCPU"><i class="fas fa-robot"></i> Contra o computador</button>
                 </div>
-                <p class="fp-dica">Aperte <kbd>Enter</kbd> para jogar em dois</p>
-                <p class="fp-aviso" id="fpAvisoToque"><i class="fas fa-keyboard"></i> Final Pixel é jogado no teclado: use um computador.</p>
+                <p class="fp-dica fp-so-teclado">Aperte <kbd>Enter</kbd> para jogar em dois</p>
             </div>
 
             <!-- seleção de lutadores -->
@@ -91,7 +105,7 @@
                         <button class="fp-botao pequeno fp-confirmar" data-j="1"></button>
                     </div>
                 </div>
-                <p class="fp-dica" id="fpSelDica"></p>
+                <p class="fp-dica fp-so-teclado" id="fpSelDica"></p>
                 <div class="fp-menu linha">
                     <button class="fp-botao pequeno" id="fpSelVoltar"><i class="fas fa-arrow-left"></i> Voltar</button>
                 </div>
@@ -153,7 +167,7 @@
                     <button class="fp-botao" id="fpEscadaLutar"><i class="fas fa-play"></i> Lutar</button>
                     <button class="fp-botao pequeno" id="fpEscadaSair"><i class="fas fa-flag"></i> Desistir</button>
                 </div>
-                <p class="fp-dica">Aperte <kbd>Enter</kbd> ou <kbd>F</kbd> para lutar</p>
+                <p class="fp-dica fp-so-teclado">Aperte <kbd>Enter</kbd> ou <kbd>F</kbd> para lutar</p>
             </div>
 
             <!-- pausa -->
@@ -172,20 +186,22 @@
                 <div class="fp-ctrl">
                     <div class="fp-ctrl-jogador p1">
                         <h3>Jogador 1 <span id="fpCtrlNome0" translate="no"></span></h3>
-                        <p><kbd>A</kbd><kbd>D</kbd> andar &nbsp;<kbd>W</kbd> pular</p>
-                        <p><kbd>F</kbd> rápido &nbsp;<kbd>G</kbd> forte &nbsp;<kbd>H</kbd> especial</p>
+                        <p class="fp-so-teclado"><kbd>A</kbd><kbd>D</kbd> andar &nbsp;<kbd>W</kbd> pular</p>
+                        <p class="fp-so-teclado"><kbd>F</kbd> rápido &nbsp;<kbd>G</kbd> forte &nbsp;<kbd>H</kbd> especial</p>
+                        <p class="fp-so-toque"><b>Setas (esquerda):</b> <i class="fas fa-caret-left"></i> <i class="fas fa-caret-right"></i> andar, <i class="fas fa-caret-up"></i> pular. Dá para deslizar o dedo entre elas.</p>
+                        <p class="fp-so-toque"><b>Bolinhas (direita):</b> a pequena é o golpe rápido, a média o forte e a grande o especial, que enche com a energia e acende quando está pronto.</p>
                         <div class="fp-ctrl-golpes" id="fpCtrlGolpes0"></div>
                     </div>
                     <div class="fp-ctrl-jogador p2">
                         <h3>Jogador 2 <span id="fpCtrlNome1" translate="no"></span></h3>
-                        <p><kbd>←</kbd><kbd>→</kbd> andar &nbsp;<kbd>↑</kbd> pular</p>
-                        <p><kbd>1</kbd> ou <kbd>,</kbd> rápido &nbsp;<kbd>2</kbd> ou <kbd>.</kbd> forte &nbsp;<kbd>3</kbd> ou <kbd>;</kbd> especial</p>
+                        <p class="fp-so-teclado"><kbd>←</kbd><kbd>→</kbd> andar &nbsp;<kbd>↑</kbd> pular</p>
+                        <p class="fp-so-teclado"><kbd>1</kbd> ou <kbd>,</kbd> rápido &nbsp;<kbd>2</kbd> ou <kbd>.</kbd> forte &nbsp;<kbd>3</kbd> ou <kbd>;</kbd> especial</p>
                         <div class="fp-ctrl-golpes" id="fpCtrlGolpes1"></div>
                     </div>
                     <div class="fp-ctrl-regras">
                         <p><b>Defesa:</b> andar para trás defende, mas ainda passa um pouco do dano.</p>
                         <p><b>Parry:</b> aperte para trás bem na hora do golpe: nenhum dano e quem atacou fica atordoado.</p>
-                        <p><b>Especial:</b> gasta meia barra de energia e fura boa parte da defesa. &nbsp;<kbd>Esc</kbd> pausa</p>
+                        <p><b>Especial:</b> gasta meia barra de energia e fura boa parte da defesa.<span class="fp-so-teclado"> &nbsp;<kbd>Esc</kbd> pausa</span></p>
                     </div>
                 </div>
                 <div class="fp-menu linha">
@@ -208,9 +224,17 @@
 
         <div class="fp-barra">
             <button class="fp-barra-botao" id="fpBarraControles"><i class="fas fa-keyboard"></i> Controles</button>
-            <span><kbd>Esc</kbd> pausa</span>
+            <span class="fp-so-teclado"><kbd>Esc</kbd> pausa</span>
         </div>
     </main>
+
+    <!-- celular em pé: o jogo só é jogado deitado; este aviso cobre a tela até o aparelho deitar -->
+    <div class="fp-deite" id="fpDeite" role="alert">
+        <div class="fp-deite-icone"><i class="fas fa-mobile-screen-button"></i></div>
+        <p class="fp-deite-titulo">Deite o celular</p>
+        <p class="fp-deite-texto">Para ter uma boa experiência, jogue Final Pixel com o celular deitado.</p>
+        <a class="fp-deite-sair" href="index.html"><i class="fas fa-house"></i> Voltar aos jogos</a>
+    </div>
 
     <footer class="game-footer">
         <div class="footer-content">

@@ -178,3 +178,121 @@
     .boot { width: 30px; height: 45px; bottom: -20px; }
     .ball { width: 50px; height: 50px; }
 }
+
+/* =============================================================
+   Celular e tablet (body.hs-mobile, tela de toque sem mouse)
+   Você contra o computador. Deitado: placar em cima, campo no meio,
+   andar na lateral esquerda e pular/chutar na direita (fora do campo,
+   para não cobrir os gols). Em pé: aviso pedindo para deitar o celular.
+   ============================================================= */
+.hs-toque, .hs-deite { display: none; }
+
+.hs-mobile .boxMasterSoccer { min-height: 0; padding: 8px 8px 16px; }
+.hs-mobile .game-container {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(118px, 1fr) minmax(0, calc((100vh - 64px) * 1.8)) minmax(118px, 1fr);
+    grid-template-columns: minmax(118px, 1fr) minmax(0, calc((100dvh - 64px) * 1.8)) minmax(118px, 1fr);
+    grid-template-areas: ". placar ." "andar campo acoes";
+    column-gap: 8px;
+    align-items: end;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.hs-mobile .score-board {
+    grid-area: placar;
+    padding: 4px 14px;
+    margin-bottom: 6px;
+    border-radius: 12px;
+    border-width: 1px;
+}
+.hs-mobile .team { gap: 8px; }
+.hs-mobile .team-info { flex-direction: row; align-items: center; gap: 8px; }
+.hs-mobile .team-2 .team-info { flex-direction: row-reverse; }
+.hs-mobile .player-color { width: 18px; height: 18px; border-width: 2px; }
+.hs-mobile .team-name { font-size: 11px; }
+.hs-mobile .team-score { font-size: 20px; }
+.hs-mobile .vs { font-size: 13px; padding: 0 8px; }
+.hs-mobile .field-container { grid-area: campo; max-width: none; border-width: 3px; border-radius: 12px; }
+.hs-mobile .controls { display: none; }
+
+.hs-mobile .hs-toque { display: flex; touch-action: none; padding-bottom: 6px; }
+
+/* andar: duas setas grandes; o dedo pode deslizar de uma para a outra */
+.hs-andar { grid-area: andar; justify-self: center; gap: 8px; }
+.hs-seta {
+    width: 54px;
+    height: 54px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, .08);
+    border: 2px solid rgba(255, 255, 255, .3);
+    color: #fff;
+    font-size: 30px;
+    transition: background .08s, transform .08s;
+}
+.hs-seta.ativo { background: rgba(231, 76, 60, .5); border-color: #e74c3c; transform: scale(.94); }
+
+/* pular (menor, em cima) e chutar (maior) */
+.hs-acoes { grid-area: acoes; justify-self: center; flex-direction: column; align-items: flex-end; gap: 6px; }
+.hs-botao {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, .5);
+    color: #fff;
+    font-family: 'Arial', sans-serif;
+    transition: transform .08s, filter .08s;
+}
+.hs-botao small { font-size: 9px; font-weight: bold; text-transform: uppercase; letter-spacing: .5px; }
+.hs-botao.ativo { transform: scale(.9); filter: brightness(1.3); }
+.hs-botao.pular { width: 54px; height: 54px; font-size: 17px; margin-right: 40px; background: rgba(52, 152, 219, .45); }
+.hs-botao.chutar { width: 78px; height: 78px; font-size: 26px; background: rgba(231, 76, 60, .6); }
+
+/* celular em pé: aviso de tela cheia pedindo para deitar o aparelho */
+@media (orientation: portrait) {
+    body.hs-mobile { overflow: hidden; }
+    .hs-mobile .hs-deite {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 28px;
+        text-align: center;
+        color: #fff;
+        font-family: 'Arial', sans-serif;
+        background: radial-gradient(ellipse at center, #1e3a5f 0%, #0f1a2e 75%);
+    }
+}
+.hs-deite-icone { font-size: 64px; color: #2ecc71; animation: hs-deitar 2.2s ease-in-out infinite; }
+@keyframes hs-deitar {
+    0%, 20% { transform: rotate(0deg); }
+    50%, 80% { transform: rotate(-90deg); }
+    100% { transform: rotate(0deg); }
+}
+.hs-deite-titulo { font-size: 24px; font-weight: bold; color: #2ecc71; letter-spacing: 1px; }
+.hs-deite-texto { max-width: 300px; font-size: 16px; line-height: 1.5; color: #dfe6ee; }
+.hs-deite-sair {
+    margin-top: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .25);
+    color: #bdc3c7;
+    font-size: 14px;
+    text-decoration: none;
+}

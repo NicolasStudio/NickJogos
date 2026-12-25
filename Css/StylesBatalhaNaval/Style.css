@@ -259,3 +259,42 @@
     animation: none;
   }
 }
+
+/* ---------- Celular ---------- */
+@media (max-width: 700px) {
+  /* página curta no celular: o rodapé fica no pé da tela */
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .grid {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  body > .game-footer {
+    margin-top: auto;
+  }
+
+  .painel {
+    margin: 12px 10px;
+    padding: 14px 10px;
+    font-size: 0.8rem;
+    line-height: 1.9;
+  }
+
+  .usuario {
+    margin-right: 14px;
+  }
+
+  #pontos {
+    padding-left: 0;
+  }
+
+  #vida {
+    margin-top: 2px;
+  }
+}

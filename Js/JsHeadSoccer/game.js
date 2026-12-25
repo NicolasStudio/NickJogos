@@ -135,6 +135,14 @@ class PuppetSoccer {
         
         this.score = [0, 0];
         this.keys = {};
+
+        // Celular/tablet (tela de toque, sem mouse): você contra o computador, com botões na tela.
+        // ?mobile no endereço força esta versão (para testar no computador).
+        this.mobile = matchMedia('(hover: none) and (pointer: coarse)').matches || /[?&]mobile\b/.test(location.search);
+        this.toque = { left: false, right: false, up: false };       // botões na tela (jogador 1)
+        this.ia = { left: false, right: false, pensa: 0 };            // computador (jogador 2, só no celular)
+        this.emPe = matchMedia('(orientation: portrait)');            // em pé: aviso "deite o celular" e jogo parado
+        if (this.mobile) this.prepararCelular();
         
         // Configurações base para referência (tela 900x500)
         this.baseWidth = 900;
@@ -204,18 +212,11 @@ class PuppetSoccer {
     setupEventListeners() {
         document.addEventListener('keydown', (e) => {
             this.keys[e.code] = true;
-            
+
             this.players.forEach((player) => {
-                if (e.code === player.keys.up && !player.isJumping && player.y >= this.groundY - player.height / 2) {
-                    player.velY = -this.jumpPower;
-                    player.isJumping = true;
-                }
-                
-                if (e.code === player.keys.kick && !player.isKicking) {
-                    player.isKicking = true;
-                    player.kickProgress = 0;
-                    player.kickHit = false;
-                }
+                if (this.mobile && player === this.players[1]) return;   // no celular o jogador 2 é o computador
+                if (e.code === player.keys.up) this.pular(player);
+                if (e.code === player.keys.kick) this.chutar(player);
             });
         });
         
@@ -224,15 +225,37 @@ class PuppetSoccer {
         });
     }
     
+    pular(player) {
+        if (!player.isJumping && player.y >= this.groundY - player.height / 2) {
+            player.velY = -this.jumpPower;
+            player.isJumping = true;
+        }
+    }
+
+    chutar(player) {
+        if (!player.isKicking) {
+            player.isKicking = true;
+            player.kickProgress = 0;
+            player.kickHit = false;
+        }
+    }
+
+    // teclado ou, no celular, os botões na tela (jogador 1) e o computador (jogador 2)
+    segurando(player, acao) {
+        if (this.mobile && player === this.players[1]) return this.ia[acao];
+        return !!this.keys[player.keys[acao]] || (this.mobile && this.toque[acao]);
+    }
+
     updatePlayers() {
+        if (this.mobile && this.toque.up) this.pular(this.players[0]);   // segurando "Pular": pula de novo ao cair
         this.players.forEach(player => {
             const previousX = player.x;
 
-            if (this.keys[player.keys.left] && player.x - player.width / 2 > 0) {
+            if (this.segurando(player, 'left') && player.x - player.width / 2 > 0) {
                 player.x -= player.speed;
                 player.direction = -1;
             }
-            if (this.keys[player.keys.right] && player.x + player.width / 2 < this.canvas.width) {
+            if (this.segurando(player, 'right') && player.x + player.width / 2 < this.canvas.width) {
                 player.x += player.speed;
                 player.direction = 1;
             }
@@ -651,6 +674,80 @@ class PuppetSoccer {
         this.ball.y += this.ball.speedY;
     }
     
+    // ---------- celular ----------
+    prepararCelular() {
+        document.body.classList.add('hs-mobile');
+        document.getElementById('nome1').textContent = 'Você';
+        document.getElementById('nome2').textContent = 'Computador';
+
+        // andar: um dedo só, que pode deslizar de uma seta para a outra
+        const andar = document.getElementById('hsAndar'), dedos = new Map();
+        const ler = () => {
+            const r = andar.getBoundingClientRect(), meio = r.left + r.width / 2;
+            let left = false, right = false;
+            for (const x of dedos.values()) { if (x < meio - 4) left = true; else if (x > meio + 4) right = true; }
+            this.toque.left = left; this.toque.right = right;
+            andar.querySelectorAll('.hs-seta').forEach(s => s.classList.toggle('ativo', this.toque[s.dataset.acao]));
+        };
+        andar.addEventListener('pointerdown', e => { e.preventDefault(); andar.setPointerCapture(e.pointerId); dedos.set(e.pointerId, e.clientX); ler(); });
+        andar.addEventListener('pointermove', e => { if (dedos.has(e.pointerId)) { dedos.set(e.pointerId, e.clientX); ler(); } });
+        const tirar = e => { if (dedos.delete(e.pointerId)) ler(); };
+        andar.addEventListener('pointerup', tirar);
+        andar.addEventListener('pointercancel', tirar);
+
+        // pular e chutar
+        const botao = (id, ao, segura) => {
+            const b = document.getElementById(id);
+            const solta = () => { b.classList.remove('ativo'); if (segura) this.toque[segura] = false; };
+            b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('ativo'); if (segura) this.toque[segura] = true; ao(); });
+            b.addEventListener('pointerup', solta);
+            b.addEventListener('pointercancel', solta);
+            b.addEventListener('pointerleave', solta);
+        };
+        botao('hsPular', () => this.pular(this.players[0]), 'up');
+        botao('hsChutar', () => this.chutar(this.players[0]));
+        document.querySelectorAll('.hs-toque').forEach(el => el.addEventListener('contextmenu', e => e.preventDefault()));
+
+        // deitado: rola até o jogo (o cabeçalho sai de vista); em pé: solta os botões
+        const ajustar = () => {
+            if (this.emPe.matches) { dedos.clear(); ler(); this.toque.up = false; }
+            else document.querySelector('.game-container').scrollIntoView({ block: 'center' });
+        };
+        this.emPe.addEventListener('change', () => setTimeout(ajustar, 150));
+        setTimeout(ajustar, 150);                       // o jogo já é criado depois do load da página
+    }
+
+    // Computador (jogador 2, só no celular): defende o gol da direita e ataca para a esquerda.
+    // Corre para trás da bola, chuta quando ela está na frente, pula para cabecear bola alta
+    // e espera no meio quando a bola está longe. Decide de tempos em tempos e às vezes erra,
+    // para dar para ganhar dele.
+    pensarIA() {
+        const cpu = this.players[1], bola = this.ball, ia = this.ia, s = this.scale, W = this.canvas.width;
+        const dx = bola.x - cpu.x;                                     // < 0: a bola está na frente (à esquerda)
+        const perto = Math.abs(dx) < cpu.width / 2 + bola.radius + 40 * s;
+
+        // reações a cada passo: chute e cabeçada
+        if (dx < 0 && cpu.direction === -1 && perto && bola.y > cpu.y - cpu.height * 0.4 && Math.random() < 0.12) this.chutar(cpu);
+        if (Math.abs(dx) < 70 * s && bola.y < cpu.y - cpu.height * 0.7 && bola.speedY > 0 && Math.random() < 0.06) this.pular(cpu);
+
+        if (--ia.pensa > 0) return;
+        ia.pensa = 7 + Math.floor(Math.random() * 9);                  // pensa de novo daqui a 7 a 15 passos
+
+        let alvo;
+        if (bola.x < W * 0.3 && bola.speedX <= 0) alvo = W * 0.62;     // bola lá no campo do jogador: espera no meio
+        else alvo = bola.x + bola.radius + cpu.width * 0.3;            // atrás da bola, para jogá-la para a esquerda
+        alvo = Math.min(alvo, W - cpu.width / 2);
+        if (Math.random() < 0.12) alvo = cpu.x;                        // às vezes hesita
+
+        // bola atrás dele (entre ele e o próprio gol): volta e pula por cima dela
+        if (dx > 0 && dx < cpu.width && Math.random() < 0.5) this.pular(cpu);
+
+        const folga = 8 * s;
+        ia.left = cpu.x > alvo + folga;
+        ia.right = cpu.x < alvo - folga;
+        if (!ia.left && !ia.right) cpu.direction = dx < 0 ? -1 : 1;    // parado: fica de frente para a bola
+    }
+
     gameLoop(currentTime) {
         if (this.lastTime === null) this.lastTime = currentTime;
 
@@ -658,7 +755,11 @@ class PuppetSoccer {
         this.accumulator += Math.min(currentTime - this.lastTime, 250);
         this.lastTime = currentTime;
 
+        // celular em pé: o aviso cobre a tela e o jogo fica parado até deitar o aparelho
+        if (this.mobile && this.emPe.matches) this.accumulator = 0;
+
         while (this.accumulator >= this.step) {
+            if (this.mobile) this.pensarIA();
             this.updatePlayers();
             this.updateBall();
             this.checkBallCollisions();
@@ -671,7 +772,7 @@ class PuppetSoccer {
 }
 
 window.addEventListener('load', () => {
-    new PuppetSoccer();
+    window.headSoccer = new PuppetSoccer();   // exposto para testes
 });
 
 window.addEventListener('keydown', function(e) {
