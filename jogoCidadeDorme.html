@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="author" content="Nicolas de Almeida Sousa">
+    <title>NickJogos - Cidade Dorme</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌙</text></svg>">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Nunito:wght@600;800;900&display=swap">
+    <link rel="stylesheet" href="Css/header.css">
+    <script src="Js/cabecalho.js" defer></script>
+    <link rel="stylesheet" href="Css/footer.css">
+    <link rel="stylesheet" href="Css/StylesCidadeDorme/style.css">
+    <script src="Js/JsGeoChute/firebase-config.js"></script>
+    <script src="Js/JsCidadeDorme/cidade.js" defer></script>
+</head>
+<body class="noite">
+    <header>
+        <div class="container">
+            <nav class="navbar">
+                <a href="index.html" class="logo">
+                    <i class="fas fa-gamepad"></i>
+                    NickJogos
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="topo">
+            <h1 class="titulo"><i class="fas fa-moon"></i> Cidade Dorme</h1>
+            <p class="subtitulo">Assassinos estão escondidos entre os moradores. Descubra quem são antes que a cidade inteira adormeça para sempre.</p>
+        </div>
+
+        <!-- ===== INÍCIO ===== -->
+        <section class="tela" id="tela-inicio">
+            <div class="cartao inicio">
+                <div class="inicio-bloco">
+                    <h2 class="cartao-titulo"><i class="fas fa-users"></i> Jogar com amigos</h2>
+                    <p class="cartao-texto">Crie uma sala e mande o convite, ou entre com o código que seu amigo passou. De 4 a 12 jogadores, cada um no seu celular ou computador. O jogo é o mestre: todos jogam.</p>
+                    <div class="nome-linha">
+                        <span class="avatar grande" id="nomeAvatar" style="--c:#f5d06f"><img src="Img/ImagemCidadeDorme/web/cidadao-mini.webp" alt=""></span>
+                        <div class="nome-campos">
+                            <input type="text" class="campo" id="mpNome" maxlength="16" placeholder="Seu nome" autocomplete="off" aria-label="Seu nome">
+                            <div class="sexo-linha" id="sexoLinha" role="group" aria-label="Seu personagem na cidade">
+                                <button type="button" data-sexo="m"><i class="fas fa-person"></i> Cidadão</button>
+                                <button type="button" data-sexo="f"><i class="fas fa-person-dress"></i> Cidadã</button>
+                            </div>
+                        </div>
+                    </div>
+                    <small class="nota sexo-nota" id="sexoNota">Digite seu nome: o jogo escolhe o seu personagem pelo nome.</small>
+                    <button class="botao" id="btnCriar"><i class="fas fa-plus"></i> Criar sala</button>
+                    <div class="entrar-linha">
+                        <input type="text" class="campo codigo" id="mpCodigo" maxlength="5" placeholder="CÓDIGO" autocomplete="off" aria-label="Código da sala">
+                        <button class="botao sec" id="btnEntrar"><i class="fas fa-arrow-right"></i> Entrar</button>
+                    </div>
+                </div>
+                <div class="divisor"><span>como joga</span></div>
+                <div class="inicio-bloco regras" id="regrasInicio"></div>
+            </div>
+        </section>
+
+        <!-- ===== SALA ===== -->
+        <section class="tela escondido" id="tela-sala">
+            <div class="cartao sala">
+                <div class="sala-topo">
+                    <div>
+                        <small>Código da sala</small>
+                        <b class="sala-codigo" id="salaCodigo">-----</b>
+                    </div>
+                    <button class="botao sec mini" id="btnConvite"><i class="fas fa-link"></i> Copiar convite</button>
+                </div>
+                <h3 class="cartao-sub">Moradores (<span id="salaQtd">0</span>/12)</h3>
+                <ul class="jogadores" id="salaJogadores"></ul>
+                <h3 class="cartao-sub">Papéis nesta partida</h3>
+                <div class="papeis-previa" id="papeisPrevia"></div>
+                <h3 class="cartao-sub">Regras da sala</h3>
+                <div class="opcoes" id="opcoes">
+                    <div class="opcao">
+                        <span>Tempo de discussão de dia</span>
+                        <div class="seletor" data-opcao="tempoDia">
+                            <button data-v="60">1 min</button>
+                            <button data-v="120">2 min</button>
+                            <button data-v="180">3 min</button>
+                        </div>
+                    </div>
+                    <div class="opcao">
+                        <span>Quem salva as vítimas à noite</span>
+                        <div class="seletor" data-opcao="protetor">
+                            <button data-v="medico">🩺 Médico</button>
+                            <button data-v="anjo">😇 Anjo</button>
+                        </div>
+                    </div>
+                    <div class="opcao">
+                        <span>Mostrar o papel de quem sai do jogo</span>
+                        <div class="seletor" data-opcao="revelar">
+                            <button data-v="sim">Sim</button>
+                            <button data-v="nao">Não</button>
+                        </div>
+                    </div>
+                </div>
+                <p class="sala-status" id="salaStatus"></p>
+                <div class="sala-acoes">
+                    <button class="botao" id="btnIniciar"><i class="fas fa-play"></i> Iniciar partida</button>
+                    <button class="botao sec" id="btnSairSala"><i class="fas fa-xmark"></i> Sair</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== PARTIDA ===== -->
+        <section class="tela escondido" id="tela-jogo">
+            <div class="mesa">
+                <div class="principal">
+                    <div class="painel fase" id="painelFase">
+                        <div class="fase-topo">
+                            <span class="fase-icone" id="faseIcone"><i class="fas fa-moon"></i></span>
+                            <div class="fase-nomes">
+                                <small id="faseRodada"></small>
+                                <h2 id="faseTitulo">A cidade dorme…</h2>
+                            </div>
+                            <div class="fase-dir">
+                                <span class="relogio" id="relogio">--</span>
+                                <button class="botao sec mini redondo" id="btnVoz" title="Narração por voz" aria-label="Narração por voz"><i class="fas fa-volume-high"></i></button>
+                                <button class="botao sec mini redondo" id="btnRegras" title="Como jogar" aria-label="Como jogar"><i class="fas fa-question"></i></button>
+                            </div>
+                        </div>
+                        <p class="fase-texto" id="faseTexto"></p>
+                    </div>
+
+                    <div class="painel acao" id="painelAcao"></div>
+
+                    <div class="painel meu-papel" id="meuPapel">
+                        <button class="papel-capa" id="btnVerPapel">
+                            <i class="fas fa-eye"></i>
+                            <span><b>Seu papel</b><small>Toque para ver (cuidado com quem está olhando)</small></span>
+                        </button>
+                        <div class="papel-aberto escondido" id="papelAberto"></div>
+                    </div>
+                </div>
+
+                <aside class="lado">
+                    <div class="painel">
+                        <h3 class="painel-titulo"><i class="fas fa-people-group"></i> Moradores</h3>
+                        <ul class="lista-jogadores" id="listaJogadores"></ul>
+                    </div>
+
+                    <div class="painel abas-painel">
+                        <div class="abas" role="tablist" id="abas">
+                            <button class="aba on" data-aba="registro"><i class="fas fa-scroll"></i> Registro</button>
+                            <button class="aba" data-aba="conversa"><i class="fas fa-comments"></i> Chat</button>
+                            <button class="aba escondido" data-aba="cumplices" id="abaCumplices"><i class="fas fa-user-secret"></i> Cúmplices</button>
+                        </div>
+                        <div class="aba-conteudo" id="aba-registro">
+                            <ul class="log" id="log"></ul>
+                        </div>
+                        <div class="aba-conteudo escondido" id="aba-conversa">
+                            <ul class="chat" id="chat"></ul>
+                            <form class="chat-form" id="formChat" autocomplete="off">
+                                <input type="text" class="campo" id="chatTexto" maxlength="140" placeholder="Escreva uma mensagem…" aria-label="Mensagem">
+                                <button class="botao mini" aria-label="Enviar"><i class="fas fa-paper-plane"></i></button>
+                            </form>
+                        </div>
+                        <div class="aba-conteudo escondido" id="aba-cumplices">
+                            <p class="nota">Só os assassinos veem esta conversa. Combinem a vítima da noite.</p>
+                            <ul class="chat secreto" id="chatSecreto"></ul>
+                            <form class="chat-form" id="formSecreto" autocomplete="off">
+                                <input type="text" class="campo" id="secretoTexto" maxlength="140" placeholder="Fale com seus cúmplices…" aria-label="Mensagem secreta">
+                                <button class="botao mini" aria-label="Enviar"><i class="fas fa-paper-plane"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                    <button class="botao sec mini sair-jogo" id="btnSairJogo"><i class="fas fa-xmark"></i> Sair da partida</button>
+                </aside>
+            </div>
+        </section>
+    </main>
+
+    <div class="toast" id="toast"></div>
+    <div class="modal escondido" id="caixa" role="dialog" aria-modal="true">
+        <div class="modal-caixa cartao">
+            <div id="caixaConteudo"></div>
+            <div class="modal-botoes" id="caixaBotoes"></div>
+        </div>
+    </div>
+
+    <footer class="game-footer">
+        <div class="footer-content">
+            <p>© 2026 - Projeto desenvolvido por Nicolas de Almeida Sousa</p>
+            <p>Projeto acadêmico sem fins lucrativos</p>
+        </div>
+    </footer>
+</body>
+</html>
